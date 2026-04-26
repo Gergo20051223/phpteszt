@@ -1,0 +1,23 @@
+/* Menüpontok színe - határozott sötétszürke az olvashatóságért */
+        .nav-link {
+            color: #1d1d1f !important; /* Apple-féle sötétszürke/fekete */
+            font-weight: 500 !important;
+            transition: all 0.3s ease;
+        }
+
+        /* Amikor ráviszed az egeret, legyen kék */
+        .nav-link:hover {
+            color: #007AFF !important;
+            transform: scale(1.1);
+        }
+
+        /* A "PHP TesztPortál" felirat */
+        .navbar-brand {
+            color: #000000 !important;
+            font-weight: 700 !important;
+        }
+
+        /* Az üdvözlő szöveg (pl. Gergő) színe */
+        .navbar-text {
+            color: #333333 !important;
+        }
