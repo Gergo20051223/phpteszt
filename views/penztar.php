@@ -217,10 +217,15 @@ function frissitOsszesito() {
     document.getElementById('summary-total').innerText = total.toLocaleString() + ' Ft';
 }
 
-// --- Végső áttekintő doboz generálása (4. lépés) ---
+// --- Végső áttekintő doboz generálása (4. lépés) - JAVÍTVA A SZÁMLÁZÁSI CÍMMEL ---
 function generateSummary() {
     const szallitasiMod = document.querySelector('input[name="szallitasi_mod"]:checked').value;
     const fizetesiMod = document.querySelector('input[name="fizetesi_mod"]:checked').value;
+    
+    let szamlazasiCim = document.getElementById('form_szamcim').value.trim();
+    if(szamlazasiCim === "") {
+        szamlazasiCim = '<em class="text-muted">Megegyezik a szállítási címmel</em>';
+    }
     
     const summary = `
         <div class="row g-3">
@@ -232,14 +237,21 @@ function generateSummary() {
                 <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Fizetési mód</small>
                 <strong><i class="bi bi-wallet2 me-1"></i> ${fizetesiMod}</strong>
             </div>
+            
             <div class="col-12 border-top pt-3 mt-3">
                 <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Vásárló adatai</small>
                 <strong>${document.getElementById('form_nev').value}</strong><br>
                 <span>${document.getElementById('form_telefon').value}</span> | <span>${document.getElementById('form_email').value}</span>
             </div>
-            <div class="col-12">
+            
+            <div class="col-md-6 mt-3">
                 <small class="text-muted d-block text-uppercase fw-bold mt-2" style="font-size: 0.7rem;">Szállítási Cím</small>
                 <span>${document.getElementById('form_szallcim').value}</span>
+            </div>
+            
+            <div class="col-md-6 mt-3">
+                <small class="text-muted d-block text-uppercase fw-bold mt-2" style="font-size: 0.7rem;">Számlázási Cím</small>
+                <span>${szamlazasiCim}</span>
             </div>
         </div>
     `;

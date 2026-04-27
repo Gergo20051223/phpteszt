@@ -23,12 +23,22 @@
                 <ul class="list-unstyled small">
                     <li class="mb-2">
                         <a href="index.php?oldal=aszf" class="text-muted text-decoration-none hover-pink">
-                            <i class="bi bi-file-earmark-text me-2"></i>ÁSZF
+                            <i class="bi bi-file-earmark-text me-2"></i>Általános Szerződési Feltételek
                         </a>
                     </li>
                     <li class="mb-2">
                         <a href="index.php?oldal=adatkezeles" class="text-muted text-decoration-none hover-pink">
                             <i class="bi bi-shield-check me-2"></i>Adatkezelési tájékoztató
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="index.php?oldal=elallas" class="text-muted text-decoration-none hover-pink">
+                            <i class="bi bi-box-arrow-left me-2"></i>Elállási nyilatkozat
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="index.php?oldal=cookie" class="text-muted text-decoration-none hover-pink">
+                            <i class="bi bi-cookie me-2"></i>Cookie (süti) tájékoztató
                         </a>
                     </li>
                     <li class="mb-2">
@@ -100,7 +110,7 @@
             <div class="col-md-9 text-center text-md-start small text-muted">
                 <i class="bi bi-cookie text-primary fs-5 me-2"></i>
                 A weboldal sütiket használ a felhasználói élmény javítása érdekében. A weboldal használatával ön elfogadja a sütik alkalmazását.
-                <a href="index.php?oldal=adatkezeles" class="text-primary fw-bold text-decoration-none ms-1">Tudj meg többet</a>
+                <a href="index.php?oldal=cookie" class="text-primary fw-bold text-decoration-none ms-1">Tudj meg többet</a>
             </div>
             <div class="col-md-3 text-center text-md-end">
                 <button onclick="acceptCookies()" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">Elfogadom</button>

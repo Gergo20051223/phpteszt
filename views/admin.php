@@ -76,6 +76,11 @@ if ($db) {
     if ($check_status && mysqli_num_rows($check_status) == 0) {
         @mysqli_query($db, "ALTER TABLE rendelesek ADD statusz VARCHAR(50) DEFAULT 'Feldolgozás alatt'");
     }
+    // ÚJ JAVÍTÁS: Számlázási cím oszlop hozzáadása, ha még nincs
+    $check_szamcim = @mysqli_query($db, "SHOW COLUMNS FROM rendelesek LIKE 'szamlazasi_cim'");
+    if ($check_szamcim && mysqli_num_rows($check_szamcim) == 0) {
+        @mysqli_query($db, "ALTER TABLE rendelesek ADD szamlazasi_cim VARCHAR(255) DEFAULT ''");
+    }
 }
 
 $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltoltes';
@@ -477,7 +482,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
 
             <?php 
             // =========================================================
-            // D) RENDELÉSEK LISTÁZÁSA (ÚJ DIZÁJN, JELVÉNYEKKEL)
+            // D) RENDELÉSEK LISTÁZÁSA
             // =========================================================
             elseif ($admin_oldal == 'rendelesek'): 
             ?>
@@ -543,7 +548,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
 
             <?php 
             // =========================================================
-            // E) RENDELÉS MEGTEKINTÉSE (STRIPE BANNERREL ÉS TÁBLÁZATTAL)
+            // E) RENDELÉS MEGTEKINTÉSE (FRISSÍTVE A SZÁMLÁZÁSI CÍMMEL!)
             // =========================================================
             elseif ($admin_oldal == 'rendeles_mutat' && isset($_GET['id'])): 
                 $r_id = (int)$_GET['id'];
@@ -590,12 +595,27 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                     <p class="mb-1"><strong>Telefon:</strong> <?= isset($rendeles['telefon']) ? htmlspecialchars($rendeles['telefon']) : 'N/A' ?></p>
                                 </div>
                             </div>
+                            
                             <div class="col-md-6">
-                                <div class="p-3 bg-light rounded-4 h-100">
-                                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-truck me-2"></i>SZÁLLÍTÁS & ÖSSZEG</h6>
-                                    <p class="mb-1"><strong>Cím:</strong> <?= isset($rendeles['szallitasi_cim']) ? htmlspecialchars($rendeles['szallitasi_cim']) : 'N/A' ?></p>
-                                    <p class="mb-1"><strong>Dátum:</strong> <?= isset($rendeles['datum']) ? $rendeles['datum'] : 'N/A' ?></p>
-                                    <p class="mb-1"><strong>Módok:</strong> <?= htmlspecialchars($fizetesi_mod) ?></p>
+                                <div class="p-3 bg-light rounded-4 h-100 border border-info border-opacity-25">
+                                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-truck me-2"></i>SZÁLLÍTÁS ÉS SZÁMLÁZÁS</h6>
+                                    
+                                    <p class="mb-1"><strong>Szállítási cím:</strong><br>
+                                        <?= isset($rendeles['szallitasi_cim']) ? htmlspecialchars($rendeles['szallitasi_cim']) : 'N/A' ?>
+                                    </p>
+                                    
+                                    <p class="mb-3"><strong>Számlázási cím:</strong><br>
+                                        <?php if (!empty($rendeles['szamlazasi_cim'])): ?>
+                                            <span class="text-primary fw-bold"><?= htmlspecialchars($rendeles['szamlazasi_cim']) ?></span>
+                                        <?php else: ?>
+                                            <em class="text-muted small">Megegyezik a szállítási címmel</em>
+                                        <?php endif; ?>
+                                    </p>
+                                    
+                                    <hr class="my-2 opacity-25">
+                                    
+                                    <p class="mb-1 small"><strong>Dátum:</strong> <?= isset($rendeles['datum']) ? $rendeles['datum'] : 'N/A' ?></p>
+                                    <p class="mb-0 small"><strong>Fizetési mód:</strong> <span class="badge bg-secondary"><?= htmlspecialchars($fizetesi_mod) ?></span></p>
                                 </div>
                             </div>
                             
@@ -647,7 +667,6 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                         if ($tetelek_json) {
                                             $tetelek = json_decode($tetelek_json, true);
                                             if (is_array($tetelek) && count($tetelek) > 0) {
-                                                // Szétválogatás: ami '-', az díj, ami szám, az igazi ruha
                                                 foreach ($tetelek as $t) {
                                                     if (isset($t['id']) && $t['id'] === '-') {
                                                         $dijak[] = $t;
@@ -656,7 +675,6 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                                     }
                                                 }
 
-                                                // Valódi termékek kiíratása a táblázatba
                                                 foreach ($valodi_termekek as $t) {
                                                     $t_nev = isset($t['nev']) ? htmlspecialchars($t['nev']) : 'Ismeretlen termék';
                                                     $t_meret = isset($t['meret']) ? htmlspecialchars($t['meret']) : '-';
