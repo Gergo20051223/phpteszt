@@ -68,13 +68,10 @@ foreach (get_defined_vars() as $nev => $ertek) {
 
 $db_hiba_uzenet = "";
 if ($db) {
-    // 1. Képek helyének növelése
     $alter1 = @mysqli_query($db, "ALTER TABLE termekek MODIFY kep TEXT");
     if (!$alter1 && mysqli_errno($db) != 0 && mysqli_errno($db) != 1060) {
         $db_hiba_uzenet = "<div class='alert alert-warning mb-4 shadow-sm rounded-4'><i class='bi bi-exclamation-triangle-fill me-2'></i><b>Figyelem!</b> A szerver nem engedi a háttérben megnövelni a kép-tároló oszlop méretét.</div>";
     }
-
-    // 2. ÚJ: Státusz oszlop automatikus hozzáadása, ha még nincs
     $check_status = @mysqli_query($db, "SHOW COLUMNS FROM rendelesek LIKE 'statusz'");
     if ($check_status && mysqli_num_rows($check_status) == 0) {
         @mysqli_query($db, "ALTER TABLE rendelesek ADD statusz VARCHAR(50) DEFAULT 'Feldolgozás alatt'");
@@ -447,7 +444,6 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                         <button type="submit" name="termek_frissites" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow-sm">MÓDOSÍTÁSOK MENTÉSE</button>
                     </form>
                 </div>
-
                 <script>
                     const editPicker = document.getElementById('editFilePicker');
                     const editGrid = document.getElementById('editPreviewGrid');
@@ -481,7 +477,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
 
             <?php 
             // =========================================================
-            // D) RENDELÉSEK LISTÁZÁSA (STÁTUSZ JAVÍTVA)
+            // D) RENDELÉSEK LISTÁZÁSA (ÚJ DIZÁJN, JELVÉNYEKKEL)
             // =========================================================
             elseif ($admin_oldal == 'rendelesek'): 
             ?>
@@ -506,20 +502,29 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                     $res_r = @mysqli_query($db, "SELECT * FROM rendelesek ORDER BY id DESC");
                                     if($res_r && mysqli_num_rows($res_r) > 0) {
                                         while($r = mysqli_fetch_assoc($res_r)):
-                                            // Dinamikus státusz badge színek beállítása
                                             $aktualis_statusz = isset($r['statusz']) && !empty($r['statusz']) ? $r['statusz'] : 'Feldolgozás alatt';
-                                            $badge_class = 'bg-warning text-dark'; // Alapértelmezett sárga
-                                            if ($aktualis_statusz == 'Új') $badge_class = 'bg-primary';
-                                            if ($aktualis_statusz == 'Kiszállítás alatt') $badge_class = 'bg-info text-dark';
-                                            if ($aktualis_statusz == 'Teljesítve') $badge_class = 'bg-success';
-                                            if ($aktualis_statusz == 'Törölve') $badge_class = 'bg-secondary';
+                                            
+                                            // VIZUÁLIS TUNING A JELVÉNYEKNEK
+                                            $badge_class = 'bg-secondary'; 
+                                            $ikon = '';
+                                            
+                                            if ($aktualis_statusz == 'Új') { $badge_class = 'bg-primary'; $ikon = '<i class="bi bi-star-fill me-1"></i>'; }
+                                            if ($aktualis_statusz == 'Feldolgozás alatt') { $badge_class = 'bg-warning text-dark'; $ikon = '<i class="bi bi-box-seam me-1"></i>'; }
+                                            if ($aktualis_statusz == 'Kiszállítás alatt') { $badge_class = 'bg-info text-dark'; $ikon = '<i class="bi bi-truck me-1"></i>'; }
+                                            if ($aktualis_statusz == 'Teljesítve') { $badge_class = 'bg-success'; $ikon = '<i class="bi bi-check-all me-1"></i>'; }
+                                            
+                                            // STRIPE KÁRTYÁS FIZETÉS KIEMELÉSE
+                                            if ($aktualis_statusz == 'Fizetve (Stripe)') { 
+                                                $badge_class = 'bg-success shadow-sm px-3'; 
+                                                $ikon = '<i class="bi bi-credit-card-fill me-1"></i>'; 
+                                            }
                                 ?>
                                 <tr>
                                     <td class="fw-bold text-muted">#<?= $r['id'] ?></td>
                                     <td class="fw-bold"><?= isset($r['nev']) ? htmlspecialchars($r['nev']) : 'Ismeretlen' ?></td>
                                     <td><?= isset($r['datum']) ? $r['datum'] : date('Y.m.d') ?></td>
                                     <td class="text-primary fw-bold"><?= isset($r['vegosszeg']) ? number_format($r['vegosszeg'],0,',',' ') : '0' ?> Ft</td>
-                                    <td><span class="badge <?= $badge_class ?>"><?= htmlspecialchars($aktualis_statusz) ?></span></td>
+                                    <td><span class="badge <?= $badge_class ?> rounded-pill py-2"><?= $ikon ?> <?= htmlspecialchars($aktualis_statusz) ?></span></td>
                                     <td class="text-end">
                                         <a href="index.php?oldal=admin&admin_aloldal=rendeles_mutat&id=<?= $r['id'] ?>" class="btn btn-sm btn-outline-primary rounded-pill fw-bold">Megtekint</a>
                                     </td>
@@ -538,12 +543,11 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
 
             <?php 
             // =========================================================
-            // E) RENDELÉS MEGTEKINTÉSE & STÁTUSZ MÓDOSÍTÁS
+            // E) RENDELÉS MEGTEKINTÉSE (STRIPE BANNERREL ÉS TÁBLÁZATTAL)
             // =========================================================
             elseif ($admin_oldal == 'rendeles_mutat' && isset($_GET['id'])): 
                 $r_id = (int)$_GET['id'];
                 
-                // STÁTUSZ FRISSÍTÉSE LOGIKA
                 if (isset($_POST['statusz_frissites'])) {
                     $uj_statusz = mysqli_real_escape_string($db, $_POST['uj_statusz']);
                     @mysqli_query($db, "UPDATE rendelesek SET statusz='$uj_statusz' WHERE id=$r_id");
@@ -564,6 +568,19 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                         $fizetesi_mod = isset($rendeles['fizetesi_mod']) ? $rendeles['fizetesi_mod'] : (isset($rendeles['fizetes']) ? $rendeles['fizetes'] : 'Utánvét');
                         $rendeles_statusza = isset($rendeles['statusz']) && !empty($rendeles['statusz']) ? $rendeles['statusz'] : 'Feldolgozás alatt';
                     ?>
+                        
+                        <?php if ($rendeles_statusza == 'Fizetve (Stripe)'): ?>
+                        <div class="alert alert-success border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center p-4">
+                            <div class="bg-white text-success rounded-circle d-flex justify-content-center align-items-center me-3 shadow-sm flex-shrink-0" style="width: 50px; height: 50px;">
+                                <i class="bi bi-check-lg fs-2"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1">Sikeres online fizetés!</h5>
+                                <p class="mb-0 text-dark">A vásárló sikeresen kifizette a rendelést a Stripe rendszerén keresztül. A pénz megérkezett, a csomag küldhető!</p>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
                         <div class="row g-4">
                             <div class="col-md-6">
                                 <div class="p-3 bg-light rounded-4 h-100">
@@ -578,9 +595,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                     <h6 class="fw-bold text-muted mb-3"><i class="bi bi-truck me-2"></i>SZÁLLÍTÁS & ÖSSZEG</h6>
                                     <p class="mb-1"><strong>Cím:</strong> <?= isset($rendeles['szallitasi_cim']) ? htmlspecialchars($rendeles['szallitasi_cim']) : 'N/A' ?></p>
                                     <p class="mb-1"><strong>Dátum:</strong> <?= isset($rendeles['datum']) ? $rendeles['datum'] : 'N/A' ?></p>
-                                    <p class="mb-1"><strong>Fizetési mód:</strong> <?= htmlspecialchars($fizetesi_mod) ?></p>
-                                    <hr class="my-2">
-                                    <p class="mb-0 fs-5 text-primary"><strong>Végösszeg: <?= isset($rendeles['vegosszeg']) ? number_format($rendeles['vegosszeg'],0,',',' ') : '0' ?> Ft</strong></p>
+                                    <p class="mb-1"><strong>Módok:</strong> <?= htmlspecialchars($fizetesi_mod) ?></p>
                                 </div>
                             </div>
                             
@@ -593,6 +608,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                     <form method="POST" class="d-flex gap-2">
                                         <select name="uj_statusz" class="form-select rounded-pill fw-bold bg-light" style="min-width: 200px;">
                                             <option value="Új" <?= $rendeles_statusza == 'Új' ? 'selected' : '' ?>>Új (Feldolgozásra vár)</option>
+                                            <option value="Fizetve (Stripe)" <?= $rendeles_statusza == 'Fizetve (Stripe)' ? 'selected' : '' ?>>Fizetve (Kártyával)</option>
                                             <option value="Feldolgozás alatt" <?= $rendeles_statusza == 'Feldolgozás alatt' ? 'selected' : '' ?>>Feldolgozás alatt (Csomagolás)</option>
                                             <option value="Kiszállítás alatt" <?= $rendeles_statusza == 'Kiszállítás alatt' ? 'selected' : '' ?>>Kiszállítás alatt (Futárnál)</option>
                                             <option value="Teljesítve" <?= $rendeles_statusza == 'Teljesítve' ? 'selected' : '' ?>>Teljesítve (Átvette)</option>
@@ -625,10 +641,23 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                         elseif (!empty($rendeles['rendelt_termekek'])) $tetelek_json = $rendeles['rendelt_termekek'];
                                         elseif (!empty($rendeles['kosar'])) $tetelek_json = $rendeles['kosar'];
 
+                                        $valodi_termekek = [];
+                                        $dijak = [];
+
                                         if ($tetelek_json) {
                                             $tetelek = json_decode($tetelek_json, true);
                                             if (is_array($tetelek) && count($tetelek) > 0) {
+                                                // Szétválogatás: ami '-', az díj, ami szám, az igazi ruha
                                                 foreach ($tetelek as $t) {
+                                                    if (isset($t['id']) && $t['id'] === '-') {
+                                                        $dijak[] = $t;
+                                                    } else {
+                                                        $valodi_termekek[] = $t;
+                                                    }
+                                                }
+
+                                                // Valódi termékek kiíratása a táblázatba
+                                                foreach ($valodi_termekek as $t) {
                                                     $t_nev = isset($t['nev']) ? htmlspecialchars($t['nev']) : 'Ismeretlen termék';
                                                     $t_meret = isset($t['meret']) ? htmlspecialchars($t['meret']) : '-';
                                                     $t_szin = isset($t['szin']) ? htmlspecialchars($t['szin']) : '-';
@@ -660,6 +689,21 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                         }
                                         ?>
                                     </tbody>
+                                    
+                                    <tfoot class="table-light border-top border-2">
+                                        <?php if (!empty($dijak)): ?>
+                                            <?php foreach ($dijak as $dij): ?>
+                                            <tr>
+                                                <td colspan="5" class="text-end text-muted small pt-3"><?= htmlspecialchars($dij['nev']) ?>:</td>
+                                                <td class="fw-bold pt-3"><?= number_format($dij['ar'], 0, ',', ' ') ?> Ft</td>
+                                            </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                        <tr>
+                                            <td colspan="5" class="text-end h5 fw-bold mb-0 py-3" style="color: var(--babylon-lila);">Végösszeg:</td>
+                                            <td class="h5 fw-bold mb-0 py-3" style="color: var(--babylon-rozsaszin);"><?= isset($rendeles['vegosszeg']) ? number_format($rendeles['vegosszeg'],0,',',' ') : '0' ?> Ft</td>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>

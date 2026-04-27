@@ -1,7 +1,7 @@
 <?php
 // Biztonsági ellenőrzés
 if ($_SERVER['REQUEST_METHOD'] != 'POST' || empty($_SESSION['kosar'])) {
-    echo "<script>window.location.href='index.php?oldal=termekek';</script>";
+    echo "<script>window.location.href='index.php?oldal=kosar';</script>";
     exit();
 }
 
@@ -14,27 +14,22 @@ foreach (get_defined_vars() as $nev => $ertek) {
 $nev = mysqli_real_escape_string($db_kapcsolat, $_POST['nev']);
 $email = mysqli_real_escape_string($db_kapcsolat, $_POST['email']);
 $telefon = mysqli_real_escape_string($db_kapcsolat, $_POST['telefon']);
-$fizetesi_mod = mysqli_real_escape_string($db_kapcsolat, $_POST['fizetesi_mod']); 
-
-// --- CÍM OKOS BEOLVASÁSA ---
-$sz_cim_nyers = isset($_POST['szallitasi_cim']) ? $_POST['szallitasi_cim'] : (isset($_POST['cim']) ? $_POST['cim'] : '');
-if (empty($sz_cim_nyers)) {
-    $irsz = isset($_POST['iranyitoszam']) ? $_POST['iranyitoszam'] : (isset($_POST['irsz']) ? $_POST['irsz'] : '');
-    $varos = isset($_POST['varos']) ? $_POST['varos'] : (isset($_POST['telepules']) ? $_POST['telepules'] : '');
-    $utca = isset($_POST['utca']) ? $_POST['utca'] : '';
-    if (!empty($irsz) || !empty($varos) || !empty($utca)) {
-        $sz_cim_nyers = trim("$irsz $varos, $utca");
-    }
-}
-$szallitasi_cim = mysqli_real_escape_string($db_kapcsolat, !empty($sz_cim_nyers) ? $sz_cim_nyers : 'Cím nem érkezett');
+$szallitasi_cim = mysqli_real_escape_string($db_kapcsolat, $_POST['szallitasi_cim']);
 $szamlazasi_cim = empty($_POST['szamlazasi_cim']) ? $szallitasi_cim : mysqli_real_escape_string($db_kapcsolat, $_POST['szamlazasi_cim']);
 
+// Új mezők átvétele a pénztárból
+$szallitasi_mod = isset($_POST['szallitasi_mod']) ? mysqli_real_escape_string($db_kapcsolat, $_POST['szallitasi_mod']) : 'Ismeretlen';
+$fizetesi_mod = isset($_POST['fizetesi_mod']) ? mysqli_real_escape_string($db_kapcsolat, $_POST['fizetesi_mod']) : 'Utánvét'; 
+
+// Díjak kiszámítása
+$szallitasi_dij = (strpos($szallitasi_mod, 'GLS') !== false) ? 1590 : 990;
+$utanvet_dij = ($fizetesi_mod == 'Utánvét') ? 490 : 0;
 
 $rendelt_termekek_tomb = array();
 $json_kosar_tomb = array();
 $vegosszeg = 0;
 
-// KOSÁR FELDOLGOZÁSA
+// 1. KOSÁR TÉTELEK FELDOLGOZÁSA
 foreach ($_SESSION['kosar'] as $tetel) {
     $id = mysqli_real_escape_string($db_kapcsolat, $tetel['id']);
     
@@ -45,7 +40,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
         $rendelt_termekek_tomb[] = $tetel_szoveg;
         $vegosszeg += ($termek['ar'] * $tetel['db']);
 
-        // ÚJ JSON MENTÉS AZ ADMINNAK (Tartalmazza már az ID-t is!)
         $json_kosar_tomb[] = [
             'id' => $id,
             'nev' => $termek['nev'],
@@ -55,7 +49,7 @@ foreach ($_SESSION['kosar'] as $tetel) {
             'db' => $tetel['db']
         ];
 
-        // KÉSZLET LEVONÁS
+        // Készlet levonása
         $meretek_tomb = explode(',', $termek['meretek']);
         $uj_meretek_tomb = [];
         foreach ($meretek_tomb as $m) {
@@ -77,14 +71,43 @@ foreach ($_SESSION['kosar'] as $tetel) {
     }
 }
 
+// 2. EXTRA DÍJAK HOZZÁADÁSA (Szállítás és Utánvét)
+$json_kosar_tomb[] = [
+    'id' => '-',
+    'nev' => 'Szállítási díj (' . $szallitasi_mod . ')',
+    'meret' => '-',
+    'szin' => '-',
+    'ar' => $szallitasi_dij,
+    'db' => 1
+];
+$rendelt_termekek_tomb[] = "1 db Szállítási díj ($szallitasi_mod) - $szallitasi_dij Ft";
+$vegosszeg += $szallitasi_dij;
+
+if ($utanvet_dij > 0) {
+    $json_kosar_tomb[] = [
+        'id' => '-',
+        'nev' => 'Utánvéti kezelési költség',
+        'meret' => '-',
+        'szin' => '-',
+        'ar' => $utanvet_dij,
+        'db' => 1
+    ];
+    $rendelt_termekek_tomb[] = "1 db Utánvéti kezelési költség - $utanvet_dij Ft";
+    $vegosszeg += $utanvet_dij;
+}
+
 $rendelt_termekek_szoveg = implode(" | ", $rendelt_termekek_tomb);
 $rendelt_termekek_json_adatbazisba = mysqli_real_escape_string($db_kapcsolat, json_encode($json_kosar_tomb, JSON_UNESCAPED_UNICODE));
 
-// RENDELÉS MENTÉSE
-$sql = "INSERT INTO rendelesek (nev, email, telefon, szallitasi_cim, szamlazasi_cim, fizetesi_mod, rendelt_termekek, vegosszeg) 
-        VALUES ('$nev', '$email', '$telefon', '$szallitasi_cim', '$szamlazasi_cim', '$fizetesi_mod', '$rendelt_termekek_json_adatbazisba', '$vegosszeg')";
+// Az adminban így mindkét adat látszódni fog a fizetési mód oszlopban
+$kombinalt_fizetesi_mod = $fizetesi_mod . " | " . $szallitasi_mod;
+
+// 3. RENDELÉS MENTÉSE
+$sql = "INSERT INTO rendelesek (nev, email, telefon, szallitasi_cim, szamlazasi_cim, fizetesi_mod, rendelt_termekek, vegosszeg, statusz) 
+        VALUES ('$nev', '$email', '$telefon', '$szallitasi_cim', '$szamlazasi_cim', '$kombinalt_fizetesi_mod', '$rendelt_termekek_json_adatbazisba', '$vegosszeg', 'Új')";
 
 if (mysqli_query($db_kapcsolat, $sql)) {
+    $rendeles_id = mysqli_insert_id($db_kapcsolat); // Megjegyezzük az új rendelés ID-ját
 
     // E-MAIL KÜLDÉSE
     $targy = "Visszaigazolás: Rendelésedet rögzítettük - Babylon Ruházat";
@@ -92,29 +115,56 @@ if (mysqli_query($db_kapcsolat, $sql)) {
     $uzenet_email .= "RENDELÉS ADATAI:\n------------------------------------------\n";
     $uzenet_email .= "Tételek:\n" . str_replace(" | ", "\n", $rendelt_termekek_szoveg) . "\n\n";
     $uzenet_email .= "Végösszeg: " . number_format($vegosszeg, 0, ',', ' ') . " Ft\n";
-    $uzenet_email .= "Fizetési mód: $fizetesi_mod\nSzállítási cím: " . stripslashes($szallitasi_cim) . "\n";
+    $uzenet_email .= "Fizetési mód: $fizetesi_mod\nSzállítási mód: $szallitasi_mod\nSzállítási cím: " . stripslashes($szallitasi_cim) . "\n";
     $uzenet_email .= "------------------------------------------\n\nHamarosan jelentkezünk a szállítás részleteivel.\n\nÜdvözlettel:\nBabylon Gyermek és Tini ruházat\nMátészalka, Hősök tere 2.";
 
-    $fejlecek = "From: info@babylonruhazat.hu\r\nReply-To: info@babylonruhazat.hu\r\nContent-Type: text/plain; charset=utf-8\r\n";
+    $fejlecek = "From: info@babylonruhazat.hu\r\n";
+    $fejlecek .= "Reply-To: info@babylonruhazat.hu\r\n";
+    $fejlecek .= "Content-Type: text/plain; charset=utf-8\r\n";
     @mail($email, $targy, $uzenet_email, $fejlecek);
 
+    // KOSÁR ÜRÍTÉSE
     unset($_SESSION['kosar']);
-?>
-    <div class="container mt-5 text-center mb-5">
-        <div class="card border-0 shadow-sm rounded-5 p-5 bg-white d-inline-block" style="max-width: 600px;">
-            <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
-            <h1 class="fw-bold mt-4 mb-3">Sikeres rendelés!</h1>
-            <p class="text-muted fs-5 mb-2">A rendelésedet rögzítettük, és küldtünk egy visszaigazoló e-mailt a(z) <strong><?= htmlspecialchars($email) ?></strong> címre.</p>
-            
-            <div class="alert <?= $fizetesi_mod == 'Bankkártya' ? 'alert-success' : 'alert-info' ?> rounded-4 mt-4">
-                <i class="bi <?= $fizetesi_mod == 'Bankkártya' ? 'bi-credit-card-fill' : 'bi-box-seam' ?> me-2"></i>
-                <?= $fizetesi_mod == 'Bankkártya' ? 'A fizetés sikeresen megtörtént.' : 'Fizetés átvételkor a futárnál.' ?>
-            </div>
 
-            <a href="index.php?oldal=termekek" class="btn btn-primary btn-lg rounded-pill px-5 py-3 fw-bold mt-3 shadow-sm">Vissza a boltba</a>
+    // --- FIZETÉSI ÚTVÁLASZTÓ ---
+    if ($fizetesi_mod == 'Bankkártya' || strpos($fizetesi_mod, 'Bankkártya') !== false) {
+        // Stripe átirányítás
+        echo "<div class='container mt-5 text-center mb-5'>
+                <div class='card border-0 shadow-sm rounded-5 p-5 bg-white d-inline-block' style='max-width: 600px;'>
+                    <div class='spinner-border mb-4' role='status' style='width: 3rem; height: 3rem; color: var(--babylon-lila) !important;'></div>
+                    <h2 class='fw-bold' style='color: var(--babylon-lila);'>Átirányítás a biztonságos fizetéshez...</h2>
+                    <p class='text-muted fs-5'>Kérjük, ne zárd be az ablakot!</p>
+                </div>
+              </div>";
+        echo "<script>
+                setTimeout(function() {
+                    window.location.href = 'index.php?oldal=stripe_inditas&rendeles_id=$rendeles_id';
+                }, 1500);
+              </script>";
+        exit();
+    } else {
+        // Sima siker oldal (Utánvét esetén)
+?>
+        <div class="container mt-5 text-center mb-5">
+            <div class="card border-0 shadow-sm rounded-5 p-5 bg-white d-inline-block" style="max-width: 600px;">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+                <h1 class="fw-bold mt-4 mb-3">Sikeres rendelés!</h1>
+                <p class="text-muted fs-5 mb-2">A rendelésedet rögzítettük, és küldtünk egy visszaigazoló e-mailt a(z) <strong><?= htmlspecialchars($email) ?></strong> címre.</p>
+                
+                <div class="alert alert-info rounded-4 mt-4 text-start border-0" style="background-color: #fdf2f8; color: #712275;">
+                    <h5 class="fw-bold"><i class="bi bi-info-circle me-2"></i>Rendelés részletei:</h5>
+                    <ul class="mb-0 mt-2">
+                        <li><strong>Fizetendő:</strong> <?= number_format($vegosszeg, 0, ',', ' ') ?> Ft</li>
+                        <li><strong>Szállítás:</strong> <?= htmlspecialchars($szallitasi_mod) ?></li>
+                        <li><strong>Fizetés:</strong> <?= htmlspecialchars($fizetesi_mod) ?></li>
+                    </ul>
+                </div>
+
+                <a href="index.php?oldal=termekek" class="btn btn-primary btn-lg rounded-pill px-5 py-3 fw-bold mt-3 shadow-sm" style="background-color: var(--babylon-lila); border-color: var(--babylon-lila);">Vissza a boltba</a>
+            </div>
         </div>
-    </div>
 <?php
+    }
 } else {
     echo "<div class='alert alert-danger m-5 rounded-4 shadow-sm'>Hiba a mentésnél: " . mysqli_error($db_kapcsolat) . "</div>";
 }
