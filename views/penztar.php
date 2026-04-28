@@ -67,7 +67,7 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             </div>
                         </div>
                         <div class="mt-5 text-end">
-                            <button type="button" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm" style="background-color: var(--babylon-lila); border-color: var(--babylon-lila);" onclick="nextStep(2)">Tovább a fizetésre <i class="bi bi-arrow-right ms-2"></i></button>
+                            <button type="button" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm w-100 w-md-auto" style="background-color: var(--babylon-lila); border-color: var(--babylon-lila);" onclick="nextStep(2)">Tovább a fizetésre <i class="bi bi-arrow-right ms-2"></i></button>
                         </div>
                     </div>
 
@@ -96,8 +96,8 @@ foreach ($_SESSION['kosar'] as $tetel) {
                                 </div>
                             </label>
                         </div>
-                        <div class="d-flex justify-content-between mt-5">
-                            <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" onclick="nextStep(1)">Vissza</button>
+                        <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-5">
+                            <button type="button" class="btn btn-light rounded-pill px-4 py-3 fw-bold" onclick="nextStep(1)">Vissza</button>
                             <button type="button" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm" style="background-color: var(--babylon-lila); border-color: var(--babylon-lila);" onclick="nextStep(3)">Tovább az adatokhoz <i class="bi bi-arrow-right ms-2"></i></button>
                         </div>
                     </div>
@@ -112,8 +112,8 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             <div class="col-md-12 mt-4"><label class="small fw-bold text-muted ms-2">Pontos szállítási cím</label><textarea name="szallitasi_cim" id="form_szallcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="2" placeholder="Irányítószám, Város, Utca, Házszám" required></textarea></div>
                             <div class="col-md-12 mb-2"><label class="small fw-bold text-muted ms-2">Számlázási cím (Csak ha eltérő)</label><textarea name="szamlazasi_cim" id="form_szamcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="1" placeholder="Ugyanaz, mint a szállítási cím..."></textarea></div>
                         </div>
-                        <div class="d-flex justify-content-between mt-5">
-                            <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" onclick="nextStep(2)">Vissza</button>
+                        <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-5">
+                            <button type="button" class="btn btn-light rounded-pill px-4 py-3 fw-bold" onclick="nextStep(2)">Vissza</button>
                             <button type="button" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm" style="background-color: var(--babylon-lila); border-color: var(--babylon-lila);" onclick="validateAndNext(4)">Összegzés megtekintése <i class="bi bi-arrow-right ms-2"></i></button>
                         </div>
                     </div>
@@ -125,9 +125,11 @@ foreach ($_SESSION['kosar'] as $tetel) {
                         <div class="alert rounded-4 small border-0" style="background-color: #fdf2f8; color: #712275;">
                             <i class="bi bi-shield-lock-fill me-2"></i> A "Rendelés véglegesítése" gomb megnyomása után mentjük a rendelést, és ha bankkártyát választottál, átirányítunk a fizetési oldalra.
                         </div>
-                        <div class="d-flex justify-content-between mt-5">
-                            <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" onclick="nextStep(3)">Adatok módosítása</button>
-                            <button type="submit" class="btn btn-success btn-lg rounded-pill px-5 py-3 fw-bold shadow-sm">RENDELÉS VÉGLEGESÍTÉSE <i class="bi bi-check2-all ms-2"></i></button>
+                        
+                        <!-- EZ A RÉSZ LETT FRISSÍTVE A MOBILNÉZET MIATT -->
+                        <div class="d-flex flex-column flex-md-row gap-3 mt-5 w-100">
+                            <button type="button" class="btn btn-light rounded-pill py-3 fw-bold w-100" onclick="nextStep(3)">Adatok módosítása</button>
+                            <button type="submit" class="btn btn-success rounded-pill py-3 fw-bold shadow-sm w-100">RENDELÉS VÉGLEGESÍTÉSE <i class="bi bi-check2-all ms-2"></i></button>
                         </div>
                     </div>
 

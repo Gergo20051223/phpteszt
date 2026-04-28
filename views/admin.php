@@ -1,4 +1,13 @@
 <?php
+// PHPMailer behívása a fájl legelején
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+// Útvonalak a PHPMailer fájlokhoz (require_once-t használunk, hogy ne akadjon össze más fájlokkal)
+require_once 'phpmailer/Exception.php';
+require_once 'phpmailer/PHPMailer.php';
+require_once 'phpmailer/SMTP.php';
+
 // ==========================================
 // 1. MUNKAMENET ÉS KIJELENTKEZÉS
 // ==========================================
@@ -548,14 +557,67 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
 
             <?php 
             // =========================================================
-            // E) RENDELÉS MEGTEKINTÉSE (FRISSÍTVE A SZÁMLÁZÁSI CÍMMEL!)
+            // E) RENDELÉS MEGTEKINTÉSE & ÁLLAPOT FRISSÍTÉSE (E-MAIL KÜLDÉSSEL)
             // =========================================================
             elseif ($admin_oldal == 'rendeles_mutat' && isset($_GET['id'])): 
                 $r_id = (int)$_GET['id'];
                 
                 if (isset($_POST['statusz_frissites'])) {
                     $uj_statusz = mysqli_real_escape_string($db, $_POST['uj_statusz']);
+                    
+                    // 1. Vásárló adatainak lekérése az adatbázisból az e-mailhez
+                    $r_info_query = @mysqli_query($db, "SELECT nev, email FROM rendelesek WHERE id=$r_id");
+                    $r_info = @mysqli_fetch_assoc($r_info_query);
+                    
+                    // 2. Adatbázis módosítása (Státusz beállítása)
                     @mysqli_query($db, "UPDATE rendelesek SET statusz='$uj_statusz' WHERE id=$r_id");
+
+                    // 3. Automatikus E-mail kiküldése (Ha van érvényes email cím)
+                    if ($r_info && !empty($r_info['email'])) {
+                        $vasarlo_neve = $r_info['nev'];
+                        $vasarlo_email = $r_info['email'];
+
+                        $mail_body = "
+                        <div style='font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;'>
+                            <h2 style='color: #8e44ad; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;'>Frissítés a rendeléseddel kapcsolatban</h2>
+                            <p>Szia <b>$vasarlo_neve</b>,</p>
+                            <p>Tájékoztatunk, hogy a(z) <b>#$r_id</b> azonosítójú rendelésed állapota megváltozott.</p>
+                            
+                            <div style='background: #fdf2f8; padding: 15px; border-radius: 8px; border-left: 4px solid #e63380; margin: 20px 0;'>
+                                <p style='margin: 0; font-size: 16px;'><b>Új állapot:</b> $uj_statusz</p>
+                            </div>
+                            
+                            <p>Ha bármi kérdésed van, keress minket bizalommal!</p>
+                            <br>
+                            <p style='font-size: 12px; color: #888;'>Üdvözlettel,<br>A Babylon Shop Csapata</p>
+                        </div>";
+
+                        $mail = new PHPMailer(true);
+                        try {
+                            $mail->isSMTP();
+                            $mail->Host       = 'smtp.gmail.com';
+                            $mail->SMTPAuth   = true;
+                            $mail->Username   = 'babylongyermekestini@gmail.com';
+                            $mail->Password   = 'xgbyweereknshbdy'; // A TE ALKALMAZÁSJELSZAVAD
+                            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                            $mail->Port       = 587;
+                            $mail->CharSet    = 'UTF-8';
+
+                            $mail->setFrom('babylongyermekestini@gmail.com', 'Babylon Shop');
+                            $mail->addAddress($vasarlo_email, $vasarlo_neve);
+
+                            $mail->isHTML(true);
+                            $mail->Subject = 'Rendelés státusza frissült (#' . $r_id . ') - Babylon Shop';
+                            $mail->Body    = $mail_body;
+
+                            $mail->send();
+                        } catch (Exception $e) {
+                            // Csendes hibakezelés, hogy a státuszváltás lefusson akkor is, ha a Google szerver épp nem válaszol
+                            error_log("E-mail hiba admin státuszváltásnál: {$mail->ErrorInfo}");
+                        }
+                    }
+
+                    // 4. Frissítés után újratöltjük az oldalt
                     echo "<script>window.location.href='index.php?oldal=admin&admin_aloldal=rendeles_mutat&id=$r_id';</script>";
                     exit;
                 }
@@ -623,7 +685,7 @@ $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltolt
                                 <div class="p-3 bg-white border border-2 border-warning rounded-4 shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                                     <div>
                                         <h6 class="fw-bold text-muted mb-1"><i class="bi bi-arrow-repeat me-2"></i>RENDELÉS ÁLLAPOTA</h6>
-                                        <small class="text-muted">Itt frissítheted a vásárló rendelésének státuszát.</small>
+                                        <small class="text-muted">Itt frissítheted a vásárló rendelésének státuszát. <b>(Automatikusan e-mailt küld!)</b></small>
                                     </div>
                                     <form method="POST" class="d-flex gap-2">
                                         <select name="uj_statusz" class="form-select rounded-pill fw-bold bg-light" style="min-width: 200px;">

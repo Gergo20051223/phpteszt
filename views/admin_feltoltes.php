@@ -19,21 +19,50 @@ if (isset($_POST['termek_mentes'])) {
         $szinek = mysqli_real_escape_string($db, $_POST['szinek']);
 
         $feltoltott_nevek = [];
+        $engedelyezett_mime_tipusok = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $hiba_tortent_kepekkel = false;
         
-        // Több kép feldolgozása a beküldött tömbből
+        // Több kép feldolgozása a beküldött tömbből - BIZTONSÁGOSAN
         if (!empty($_FILES['kepek']['name'][0])) {
-            foreach ($_FILES['kepek']['name'] as $key => $name) {
-                if ($_FILES['kepek']['error'][$key] == 0) {
-                    $ext = pathinfo($name, PATHINFO_EXTENSION);
-                    $uj_nev = time() . "_" . $key . "." . $ext;
-                    if (move_uploaded_file($_FILES['kepek']['tmp_name'][$key], "img/" . $uj_nev)) {
-                        $feltoltott_nevek[] = $uj_nev;
+            foreach ($_FILES['kepek']['tmp_name'] as $key => $tmp_name) {
+                if ($_FILES['kepek']['error'][$key] == UPLOAD_ERR_OK) {
+                    
+                    // 1. Röntgen ellenőrzés (MIME típus)
+                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                    $mime_tipus = finfo_file($finfo, $tmp_name);
+                    finfo_close($finfo);
+
+                    if (in_array($mime_tipus, $engedelyezett_mime_tipusok)) {
+                        
+                        // 2. Kép-teszt (Fizikai méret ellenőrzés - szűri a trükkös PHP fájlokat)
+                        if (getimagesize($tmp_name) !== false) {
+                            
+                            // 3. Biztonságos átnevezés (Új, véletlenszerű név generálása kiterjesztéssel)
+                            $kiterjesztes = '';
+                            if ($mime_tipus == 'image/jpeg') $kiterjesztes = '.jpg';
+                            elseif ($mime_tipus == 'image/png') $kiterjesztes = '.png';
+                            elseif ($mime_tipus == 'image/webp') $kiterjesztes = '.webp';
+                            elseif ($mime_tipus == 'image/gif') $kiterjesztes = '.gif';
+
+                            $uj_nev = uniqid('termek_') . $kiterjesztes;
+                            $cel_utvonal = "img/" . $uj_nev;
+
+                            if (move_uploaded_file($tmp_name, $cel_utvonal)) {
+                                $feltoltott_nevek[] = $uj_nev;
+                            } else {
+                                $hiba_tortent_kepekkel = true;
+                            }
+                        } else {
+                             $hiba_tortent_kepekkel = true;
+                        }
+                    } else {
+                         $hiba_tortent_kepekkel = true;
                     }
                 }
             }
         }
 
-        // Képnevek összefűzése adatbázisba (pl: 123_0.jpg,123_1.jpg)
+        // Képnevek összefűzése adatbázisba (pl: termek_64b5a2f8e1a3b.jpg, termek_64b5a2f8e1a3c.png)
         $kepek_string = implode(",", $feltoltott_nevek);
 
         if (!empty($feltoltott_nevek)) {
@@ -41,12 +70,13 @@ if (isset($_POST['termek_mentes'])) {
                     VALUES ('$nev', '$ar', '$kategoria', '$leiras', '$meretek', '$szinek', '$kepek_string')";
             
             if (mysqli_query($db, $sql)) {
-                $uzenet = "<div class='alert alert-success rounded-4 shadow-sm'><i class='bi bi-check-circle-fill me-2'></i>Sikeres feltöltés! " . count($feltoltott_nevek) . " kép kikerült az oldalra.</div>";
+                $extra_uzenet = $hiba_tortent_kepekkel ? " <br><small>(Néhány érvénytelen fájlt a rendszer biztonsági okokból eldobott.)</small>" : "";
+                $uzenet = "<div class='alert alert-success rounded-4 shadow-sm'><i class='bi bi-check-circle-fill me-2'></i>Sikeres feltöltés! " . count($feltoltott_nevek) . " biztonságos kép kikerült az oldalra." . $extra_uzenet . "</div>";
             } else {
                 $uzenet = "<div class='alert alert-danger rounded-4'><i class='bi bi-bug-fill me-2'></i>Adatbázis hiba történt!</div>";
             }
         } else {
-            $uzenet = "<div class='alert alert-warning rounded-4'><i class='bi bi-exclamation-triangle-fill me-2'></i>Válassz legalább egy képet a + jellel!</div>";
+            $uzenet = "<div class='alert alert-warning rounded-4'><i class='bi bi-exclamation-triangle-fill me-2'></i>Válassz legalább egy érvényes képet a + jellel! (Csak JPG, PNG, WEBP és GIF engedélyezett.)</div>";
         }
     }
 }
