@@ -27,6 +27,12 @@ foreach ($_SESSION['kosar'] as $tetel) {
     .wizard-step.active { display: block; animation: fadeIn 0.4s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .btn-check:checked + .btn-outline-light { border-color: var(--babylon-rozsaszin) !important; background-color: #fdf2f8 !important; }
+    
+    /* Extra stílus a Foxpost konténerhez */
+    #foxpost_container iframe { width: 100%; height: 650px; border: none; border-radius: 10px; }
+    
+    /* ÁSZF Pipa stílus */
+    .form-check-input:checked { background-color: var(--babylon-rozsaszin); border-color: var(--babylon-rozsaszin); }
 </style>
 
 <div class="container mt-4 mb-5">
@@ -109,7 +115,21 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             <div class="col-md-6"><input type="email" name="email" id="form_email" class="form-control form-control-lg rounded-4 bg-light border-0" placeholder="E-mail cím" required></div>
                             <div class="col-md-6"><input type="text" name="telefon" id="form_telefon" class="form-control form-control-lg rounded-4 bg-light border-0" placeholder="Telefonszám" required></div>
                             
-                            <div class="col-md-12 mt-4"><label class="small fw-bold text-muted ms-2">Pontos szállítási cím</label><textarea name="szallitasi_cim" id="form_szallcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="2" placeholder="Irányítószám, Város, Utca, Házszám" required></textarea></div>
+                            <!-- FOXPOST KONTÉNER ÉS DINAMIKUS SZÁLLÍTÁSI CÍM -->
+                            <div class="col-md-12 mt-4" id="szallitasi_cim_container">
+                                <label class="small fw-bold text-muted ms-2" id="szallitasi_cim_label">Pontos szállítási cím</label>
+                                <textarea name="szallitasi_cim" id="form_szallcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="2" placeholder="Irányítószám, Város, Utca, Házszám" required></textarea>
+                            </div>
+
+                            <div class="col-md-12 mt-2" id="foxpost_container" style="display: none;">
+                                <div class="rounded-4 overflow-hidden border border-2 border-light shadow-sm">
+                                    <iframe src="https://cdn.foxpost.hu/apt-finder/v1/app/" allow="geolocation"></iframe>
+                                </div>
+                                <div class="alert alert-success mt-3 d-none rounded-4" id="foxpost_selected_alert">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Sikeresen kiválasztottad: <strong id="foxpost_selected_name"></strong>
+                                </div>
+                            </div>
+                            
                             <div class="col-md-12 mb-2"><label class="small fw-bold text-muted ms-2">Számlázási cím (Csak ha eltérő)</label><textarea name="szamlazasi_cim" id="form_szamcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="1" placeholder="Ugyanaz, mint a szállítási cím..."></textarea></div>
                         </div>
                         <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-5">
@@ -126,8 +146,15 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             <i class="bi bi-shield-lock-fill me-2"></i> A "Rendelés véglegesítése" gomb megnyomása után mentjük a rendelést, és ha bankkártyát választottál, átirányítunk a fizetési oldalra.
                         </div>
                         
-                        <!-- EZ A RÉSZ LETT FRISSÍTVE A MOBILNÉZET MIATT -->
-                        <div class="d-flex flex-column flex-md-row gap-3 mt-5 w-100">
+                        <!-- JOGI PIPA: ÁSZF és Adatkezelés -->
+                        <div class="form-check mt-4 mb-2 ms-2 p-3 bg-light rounded-4 border-0">
+                            <input class="form-check-input ms-1 me-3 border-secondary fs-5" type="checkbox" value="elfogadva" id="aszf_pipa" name="aszf_elfogadva" required style="cursor: pointer;">
+                            <label class="form-check-label small text-muted lh-sm mt-1" for="aszf_pipa" style="cursor: pointer;">
+                                Elolvastam és elfogadom az <a href="index.php?oldal=aszf" target="_blank" class="fw-bold" style="color: var(--babylon-rozsaszin); text-decoration: none;">Általános Szerződési Feltételeket</a>, valamint hozzájárulok adataim kezeléséhez az <a href="index.php?oldal=adatkezeles" target="_blank" class="fw-bold" style="color: var(--babylon-rozsaszin); text-decoration: none;">Adatkezelési tájékoztatóban</a> foglaltak szerint.
+                            </label>
+                        </div>
+                        
+                        <div class="d-flex flex-column flex-md-row gap-3 mt-4 w-100">
                             <button type="button" class="btn btn-light rounded-pill py-3 fw-bold w-100" onclick="nextStep(3)">Adatok módosítása</button>
                             <button type="submit" class="btn btn-success rounded-pill py-3 fw-bold shadow-sm w-100">RENDELÉS VÉGLEGESÍTÉSE <i class="bi bi-check2-all ms-2"></i></button>
                         </div>
@@ -185,21 +212,52 @@ function validateAndNext(step) {
     const cim = document.getElementById('form_szallcim').value.trim();
     
     if(!nev || !email || !tel || !cim) {
-        alert("Kérlek töltsd ki az összes kötelező szállítási adatot!");
+        // Külön hibaüzenet, ha Foxpostot választott, de nem kattintott térképre
+        let isFoxpost = document.getElementById('szall_fox').checked;
+        if (isFoxpost && !cim) {
+            alert("Kérlek válassz ki egy célpontot a Foxpost térképen!");
+        } else {
+            alert("Kérlek töltsd ki az összes kötelező szállítási adatot!");
+        }
         return;
     }
     generateSummary();
     nextStep(step);
 }
 
-// --- Árak azonnali frissítése (GLS/Foxpost és Utánvét) ---
+// --- Árak és Térkép azonnali frissítése ---
 function frissitOsszesito() {
     let subtotal = parseInt(document.getElementById('summary-subtotal').dataset.value);
     
-    // Szállítási díj számolása
+    // Szállítási díj és űrlap logika
     let isGls = document.getElementById('szall_gls').checked;
     let shipFee = isGls ? 1590 : 990;
     
+    // UI frissítése a szállítási mód alapján
+    let foxpostContainer = document.getElementById('foxpost_container');
+    let szallInput = document.getElementById('form_szallcim');
+    let szallLabel = document.getElementById('szallitasi_cim_label');
+
+    if (isGls) {
+        foxpostContainer.style.display = 'none';
+        szallLabel.innerText = "Pontos szállítási cím";
+        szallInput.readOnly = false;
+        szallInput.placeholder = "Irányítószám, Város, Utca, Házszám";
+        szallInput.style.backgroundColor = "#f8f9fa"; // Alapértelmezett háttér
+        if (szallInput.value.includes("Foxpost automata")) {
+            szallInput.value = ""; // Töröljük a Foxpost adatot, ha visszavált GLS-re
+        }
+    } else {
+        foxpostContainer.style.display = 'block';
+        szallLabel.innerText = "Kiválasztott Foxpost célpont";
+        szallInput.readOnly = true;
+        szallInput.placeholder = "Kérlek, válassz egy automatát a lenti térképről!";
+        szallInput.style.backgroundColor = "#e9ecef"; // Szürke hátteret kap, hogy lássa: nem lehet beírni
+        if (!szallInput.value.includes("Foxpost automata")) {
+            szallInput.value = ""; // Töröljük a kézzel beírt GLS címet
+        }
+    }
+
     // Fizetési díj számolása
     let fizetesiMod = document.querySelector('input[name="fizetesi_mod"]:checked').value;
     let extraFee = (fizetesiMod === 'Utánvét') ? 490 : 0;
@@ -219,7 +277,29 @@ function frissitOsszesito() {
     document.getElementById('summary-total').innerText = total.toLocaleString() + ' Ft';
 }
 
-// --- Végső áttekintő doboz generálása (4. lépés) - JAVÍTVA A SZÁMLÁZÁSI CÍMMEL ---
+// --- FOXPOST TÉRKÉP FIGYELÉSE ---
+// Ez a kód figyeli, mikor kattint a vásárló a térképen
+window.addEventListener('message', function(event) {
+    // Csak a Foxpost üzeneteit fogadjuk el biztonsági okokból
+    if (event.origin !== 'https://cdn.foxpost.hu') return; 
+    
+    try {
+        let apt = JSON.parse(event.data);
+        if (apt && apt.name) {
+            // Összerakjuk a teljes címet, és beletesszük a zárolt dobozba
+            let fullAddress = "Foxpost automata: " + apt.name + " (" + apt.zip + " " + apt.city + ", " + apt.address + ")";
+            document.getElementById('form_szallcim').value = fullAddress;
+            
+            // Szép zöld értesítő megjelenítése
+            document.getElementById('foxpost_selected_alert').classList.remove('d-none');
+            document.getElementById('foxpost_selected_name').innerText = apt.name;
+        }
+    } catch (e) {
+        console.error("Hiba történt az automata kiválasztásakor", e);
+    }
+});
+
+// --- Végső áttekintő doboz generálása (4. lépés) ---
 function generateSummary() {
     const szallitasiMod = document.querySelector('input[name="szallitasi_mod"]:checked').value;
     const fizetesiMod = document.querySelector('input[name="fizetesi_mod"]:checked').value;
@@ -247,7 +327,7 @@ function generateSummary() {
             </div>
             
             <div class="col-md-6 mt-3">
-                <small class="text-muted d-block text-uppercase fw-bold mt-2" style="font-size: 0.7rem;">Szállítási Cím</small>
+                <small class="text-muted d-block text-uppercase fw-bold mt-2" style="font-size: 0.7rem;">Célpont / Szállítási Cím</small>
                 <span>${document.getElementById('form_szallcim').value}</span>
             </div>
             
@@ -260,6 +340,6 @@ function generateSummary() {
     document.getElementById('order-summary-box').innerHTML = summary;
 }
 
-// Az oldal betöltésekor lefuttatjuk az árszámolót
+// Az oldal betöltésekor lefuttatjuk az árszámolót és a beállításokat
 document.addEventListener('DOMContentLoaded', frissitOsszesito);
 </script>
