@@ -1,82 +1,85 @@
+<h1>EZT A FÁJLT SZERKESZTEM!</h1>
 <?php
-// --- MENTÉS LOGIKA ---
+// --- MENTÉS LOGIKA (HIBAKERESŐ "RADAR" VERZIÓ) ---
 $uzenet = "";
 
 if (isset($_POST['termek_mentes'])) {
-    // Adatbázis kapcsolat megkeresése (ha az index.php-ból jön)
-    $db = null;
-    foreach (get_defined_vars() as $nev => $ertek) {
-        if ($ertek instanceof mysqli) { $db = $ertek; break; }
-    }
-    if (!$db && isset($db_kapcsolat)) { $db = $db_kapcsolat; }
+    
+    // Figyeld: itt már a helyes, 'webportal' adatbázisnév van!
+    $db = mysqli_connect('localhost', 'root', '', 'webportal');
+    mysqli_set_charset($db, 'utf8mb4');
 
     if ($db) {
         $nev = mysqli_real_escape_string($db, $_POST['nev']);
         $ar = (int)$_POST['ar'];
         $kategoria = mysqli_real_escape_string($db, $_POST['kategoria']);
         $leiras = mysqli_real_escape_string($db, $_POST['leiras']);
-        $meretek = mysqli_real_escape_string($db, $_POST['meretek']);
-        $szinek = mysqli_real_escape_string($db, $_POST['szinek']);
-
-        $feltoltott_nevek = [];
-        $engedelyezett_mime_tipusok = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-        $hiba_tortent_kepekkel = false;
         
-        // Több kép feldolgozása a beküldött tömbből - BIZTONSÁGOSAN
+        $meretek_nyers = $_POST['meretek'];
+        $szinek_nyers = $_POST['szinek'];
+        
+        $feltoltott_nevek = [];
+        
+        // Képfeltöltés logika
         if (!empty($_FILES['kepek']['name'][0])) {
             foreach ($_FILES['kepek']['tmp_name'] as $key => $tmp_name) {
                 if ($_FILES['kepek']['error'][$key] == UPLOAD_ERR_OK) {
-                    
-                    // 1. Röntgen ellenőrzés (MIME típus)
-                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                    $mime_tipus = finfo_file($finfo, $tmp_name);
-                    finfo_close($finfo);
-
-                    if (in_array($mime_tipus, $engedelyezett_mime_tipusok)) {
-                        
-                        // 2. Kép-teszt (Fizikai méret ellenőrzés - szűri a trükkös PHP fájlokat)
-                        if (getimagesize($tmp_name) !== false) {
-                            
-                            // 3. Biztonságos átnevezés (Új, véletlenszerű név generálása kiterjesztéssel)
-                            $kiterjesztes = '';
-                            if ($mime_tipus == 'image/jpeg') $kiterjesztes = '.jpg';
-                            elseif ($mime_tipus == 'image/png') $kiterjesztes = '.png';
-                            elseif ($mime_tipus == 'image/webp') $kiterjesztes = '.webp';
-                            elseif ($mime_tipus == 'image/gif') $kiterjesztes = '.gif';
-
-                            $uj_nev = uniqid('termek_') . $kiterjesztes;
-                            $cel_utvonal = "img/" . $uj_nev;
-
-                            if (move_uploaded_file($tmp_name, $cel_utvonal)) {
-                                $feltoltott_nevek[] = $uj_nev;
-                            } else {
-                                $hiba_tortent_kepekkel = true;
-                            }
-                        } else {
-                             $hiba_tortent_kepekkel = true;
-                        }
-                    } else {
-                         $hiba_tortent_kepekkel = true;
+                    $uj_nev = uniqid('termek_') . '.jpg';
+                    if (move_uploaded_file($tmp_name, "img/" . $uj_nev)) {
+                        $feltoltott_nevek[] = $uj_nev;
                     }
                 }
             }
         }
-
-        // Képnevek összefűzése adatbázisba (pl: termek_64b5a2f8e1a3b.jpg, termek_64b5a2f8e1a3c.png)
         $kepek_string = implode(",", $feltoltott_nevek);
 
-        if (!empty($feltoltott_nevek)) {
-            $sql = "INSERT INTO termekek (nev, ar, kategoria, leiras, meretek, szin, kep) 
-                    VALUES ('$nev', '$ar', '$kategoria', '$leiras', '$meretek', '$szinek', '$kepek_string')";
+        // 1. FŐ TERMÉK MENTÉSE
+        $sql_alap = "INSERT INTO termekek (nev, ar, kategoria, leiras, kep) 
+                     VALUES ('$nev', '$ar', '$kategoria', '$leiras', '$kepek_string')";
+        
+        if (mysqli_query($db, $sql_alap)) {
+            $termek_id = mysqli_insert_id($db);
             
-            if (mysqli_query($db, $sql)) {
-                $extra_uzenet = $hiba_tortent_kepekkel ? " <br><small>(Néhány érvénytelen fájlt a rendszer biztonsági okokból eldobott.)</small>" : "";
-                $uzenet = "<div class='alert alert-success rounded-4 shadow-sm'><i class='bi bi-check-circle-fill me-2'></i>Sikeres feltöltés! " . count($feltoltott_nevek) . " biztonságos kép kikerült az oldalra." . $extra_uzenet . "</div>";
-            } else {
-                $uzenet = "<div class='alert alert-danger rounded-4'><i class='bi bi-bug-fill me-2'></i>Adatbázis hiba történt!</div>";
+            // 2. VARIÁCIÓK GENERÁLÁSA (A VONALKÓDOK)
+            $szin_lista = array_map('trim', explode(',', $szinek_nyers));
+            $meret_lista = array_map('trim', explode(',', $meretek_nyers));
+            $general_darab = 0;
+
+            foreach ($szin_lista as $szin) {
+                if (empty($szin)) continue;
+                
+                foreach ($meret_lista as $meret_adat) {
+                    if (empty($meret_adat)) continue;
+                    
+                    $m_bontas = explode(':', $meret_adat);
+                    $aktualis_meret = mysqli_real_escape_string($db, trim($m_bontas[0]));
+                    $aktualis_keszlet = isset($m_bontas[1]) ? (int)trim($m_bontas[1]) : 0;
+                    
+                    $random_szam = rand(1000, 9999);
+                    $barcode = "10" . str_pad($termek_id, 3, "0", STR_PAD_LEFT) . $random_szam;
+                    
+                    $sql_var = "INSERT INTO termek_variaciok (termek_id, szin, meret, keszlet, barcode) 
+                                VALUES ($termek_id, '$szin', '$aktualis_meret', $aktualis_keszlet, '$barcode')";
+                    
+                    // HA HIBA VAN, ITT AZONNAL MEGÁLL ÉS KIÍRJA PIROSSAL!
+                    if (mysqli_query($db, $sql_var)) {
+                        $general_darab++;
+                    } else {
+                        die("<div style='background:red; color:white; padding:20px; font-size:20px; font-weight:bold; margin:20px; border-radius:10px;'>
+                                🚨 SQL HIBA A VARIÁCIÓKNÁL!<br><br>
+                                RÉSZLETEK: " . mysqli_error($db) . "<br><br>
+                                PARANCS: " . $sql_var . "
+                             </div>");
+                    }
+                }
             }
+
+            $uzenet = "<div class='alert alert-success rounded-4 shadow-sm'>
+                        <i class='bi bi-check-circle-fill me-2'></i>Sikeres feltöltés!
+                        <br><b>$general_darab db vonalkód generálva a méretekhez!</b>
+                       </div>";
         } else {
-            $uzenet = "<div class='alert alert-warning rounded-4'><i class='bi bi-exclamation-triangle-fill me-2'></i>Válassz legalább egy érvényes képet a + jellel! (Csak JPG, PNG, WEBP és GIF engedélyezett.)</div>";
+            $uzenet = "<div class='alert alert-danger'>Adatbázis hiba (fő termék): " . mysqli_error($db) . "</div>";
         }
     }
 }
@@ -84,30 +87,19 @@ if (isset($_POST['termek_mentes'])) {
 
 <style>
     .admin-card { border-radius: 30px; border: none; box-shadow: 0 15px 40px rgba(113,34,117,0.1); }
-    
-    /* Galéria előnézet */
     .preview-grid { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; }
     .preview-box { width: 110px; height: 110px; border-radius: 18px; overflow: hidden; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
     .preview-box img { width: 100%; height: 100%; object-fit: cover; }
-    
-    /* Új kép gomb (+) */
-    .add-btn { 
-        width: 110px; height: 110px; border-radius: 18px; 
-        border: 2px dashed var(--babylon-rozsaszin); 
-        display: flex; align-items: center; justify-content: center; 
-        cursor: pointer; color: var(--babylon-rozsaszin); transition: 0.3s;
-        background: white;
-    }
+    .add-btn { width: 110px; height: 110px; border-radius: 18px; border: 2px dashed #e63380; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #e63380; transition: 0.3s; background: white; }
     .add-btn:hover { background: #fff0f6; transform: translateY(-3px); }
-    
     .form-control, .form-select { border-radius: 15px; padding: 12px; border: 1px solid #eee; background-color: #fcfcfc; }
-    .form-control:focus, .form-select:focus { border-color: var(--babylon-rozsaszin); box-shadow: 0 0 0 0.25rem rgba(230, 51, 128, 0.1); background-color: #fff; }
+    .form-control:focus, .form-select:focus { border-color: #e63380; box-shadow: 0 0 0 0.25rem rgba(230, 51, 128, 0.1); background-color: #fff; }
 </style>
 
 <div class="row justify-content-center">
     <div class="col-lg-10">
         <div class="card admin-card p-4 p-md-5 bg-white">
-            <h2 class="text-center mb-4 fw-bold" style="color: var(--babylon-lila);">
+            <h2 class="text-center mb-4 fw-bold" style="color: #6a1b9a;">
                 <i class="bi bi-cloud-arrow-up-fill me-2"></i>Termék Hozzáadása
             </h2>
             
@@ -117,22 +109,20 @@ if (isset($_POST['termek_mentes'])) {
                 <div class="row g-3 mb-4">
                     <div class="col-md-8">
                         <label class="form-label small fw-bold text-muted">TERMÉK NEVE</label>
-                        <input type="text" name="nev" class="form-control" placeholder="pl. Lányos nyári ruha" required>
+                        <input type="text" name="nev" class="form-control" required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small fw-bold text-muted">ÁR (FT)</label>
-                        <input type="number" name="ar" class="form-control" placeholder="4500" required>
+                        <input type="number" name="ar" class="form-control" required>
                     </div>
                 </div>
 
                 <div class="mb-4 p-4 rounded-4" style="background-color: #fdf2f8; border: 2px dashed #e63380;">
                     <label class="form-label fw-bold mb-3 text-dark">
-                        <i class="bi bi-images me-2"></i>TERMÉKFOTÓK (Add hozzá egyesével a + gombbal)
+                        <i class="bi bi-images me-2"></i>TERMÉKFOTÓK
                     </label>
                     <div class="preview-grid" id="previewGrid">
-                        <label for="filePicker" class="add-btn" title="Új kép hozzáadása">
-                            <i class="bi bi-plus-lg fs-1"></i>
-                        </label>
+                        <label for="filePicker" class="add-btn"><i class="bi bi-plus-lg fs-1"></i></label>
                     </div>
                     <input type="file" id="filePicker" class="d-none" accept="image/*">
                     <div id="inputContainer"></div>
@@ -145,27 +135,25 @@ if (isset($_POST['termek_mentes'])) {
                             <option value="Bébi">Bébi</option>
                             <option value="Lány">Lány</option>
                             <option value="Fiú">Fiú</option>
-                            <option value="Tini">Tini</option>
-                            <option value="Kiegészítő">Kiegészítő</option>
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-bold text-muted">MÉRETEK KÉSZLETTEL</label>
-                        <input type="text" name="meretek" class="form-control" placeholder="104:5, 110:2">
+                        <label class="form-label small fw-bold text-muted">MÉRETEK KÉSZLETTEL (vesszővel)</label>
+                        <input type="text" name="meretek" class="form-control" placeholder="XL:10, L:5" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-bold text-muted">SZÍNEK</label>
-                        <input type="text" name="szinek" class="form-control" placeholder="Kék, Piros, Fehér">
+                        <label class="form-label small fw-bold text-muted">SZÍNEK (vesszővel)</label>
+                        <input type="text" name="szinek" class="form-control" placeholder="Piros, Kék" required>
                     </div>
                 </div>
 
                 <div class="mb-5">
                     <label class="form-label small fw-bold text-muted">LEÍRÁS</label>
-                    <textarea name="leiras" class="form-control" rows="4" placeholder="Írd le, milyen szuper ez a ruha..."></textarea>
+                    <textarea name="leiras" class="form-control" rows="4"></textarea>
                 </div>
 
                 <button type="submit" name="termek_mentes" class="btn btn-primary btn-lg w-100 rounded-pill shadow-lg fw-bold py-3">
-                    TERMÉK ÉS KÉPEK FELTÖLTÉSE
+                    TERMÉK ÉS VONALKÓDOK LÉTREHOZÁSA
                 </button>
             </form>
         </div>
@@ -180,30 +168,4 @@ if (isset($_POST['termek_mentes'])) {
 
     if (picker) {
         picker.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                const file = this.files[0];
-                const reader = new FileReader();
-
-                reader.onload = function(e) {
-                    // Kiskép megjelenítése
-                    const div = document.createElement('div');
-                    div.className = 'preview-box';
-                    div.innerHTML = `<img src="${e.target.result}">`;
-                    grid.insertBefore(div, btn);
-
-                    // Rejtett input létrehozása, ami tényleg elküldi a fájlt a PHP-nak
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    const inp = document.createElement('input');
-                    inp.type = 'file';
-                    inp.name = 'kepek[]';
-                    inp.style.display = 'none';
-                    inp.files = dt.files;
-                    container.appendChild(inp);
-                }
-                reader.readAsDataURL(file);
-                this.value = ''; // Reseteljük, hogy ugyanazt a fájlt is ki lehessen választani újra
-            }
-        });
-    }
-</script>
+            if (this.files && this
