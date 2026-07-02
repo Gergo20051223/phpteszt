@@ -1,0 +1,64 @@
+--- ÚJ FIZETÉS INDÍTVA: 2026-05-29 10:39:11 ---
+Próbálom levonni: 1 db, Variáció ID: 8 
+Megtalált főtermék ID: 33
+Kassza táblából (8) sikeresen levonva.
+HÍD INDÍTÁSA a 33 ID-jű termékhez...
+Kiszámolt új szöveges érték: '98:4, 110:0, 116:2, 129:0'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-05-29 10:42:07 ---
+Próbálom levonni: 1 db, Variáció ID: 11 
+Megtalált főtermék ID: 34
+Kassza táblából (11) sikeresen levonva.
+HÍD INDÍTÁSA a 34 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:6, 110:10, 116:1'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-05-29 10:47:29 ---
+Próbálom levonni: 1 db, Variáció ID: 14 
+Megtalált főtermék ID: 34
+Kassza táblából (14) sikeresen levonva.
+HÍD INDÍTÁSA a 34 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:6, 110:10, 116:0'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-05-29 11:30:01 ---
+Próbálom levonni: 1 db, Variáció ID: 15 
+Megtalált főtermék ID: 35
+Kassza táblából (15) sikeresen levonva.
+HÍD INDÍTÁSA a 35 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:13, 110:10, 116:24'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-05-29 11:36:45 ---
+Próbálom levonni: 1 db, Variáció ID: 19 
+Megtalált főtermék ID: 35
+Kassza táblából (19) sikeresen levonva.
+HÍD INDÍTÁSA a 35 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:13, 110:9, 116:24'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-06-30 16:19:00 ---
+Próbálom levonni: 1 db, Variáció ID: 79 
+Megtalált főtermék ID: 46
+Kassza táblából (79) sikeresen levonva.
+Próbálom levonni: 1 db, Variáció ID: 76 
+Megtalált főtermék ID: 46
+Kassza táblából (76) sikeresen levonva.
+Próbálom levonni: 1 db, Variáció ID: 81 
+Megtalált főtermék ID: 46
+Kassza táblából (81) sikeresen levonva.
+Próbálom levonni: 1 db, Variáció ID: 78 
+Megtalált főtermék ID: 46
+Kassza táblából (78) sikeresen levonva.
+HÍD INDÍTÁSA a 46 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:3, 110:6, 116:4'
+Webshop tábla (termekek) SIKERESEN frissítve!
+--- ÚJ FIZETÉS INDÍTVA: 2026-06-30 17:18:09 ---
+Próbálom levonni: 1 db, Variáció ID: 81 
+Megtalált főtermék ID: 46
+Kassza táblából (81) sikeresen levonva.
+Próbálom levonni: 1 db, Variáció ID: 78 
+Megtalált főtermék ID: 46
+Kassza táblából (78) sikeresen levonva.
+Próbálom levonni: 1 db, Variáció ID: 79 
+Megtalált főtermék ID: 46
+Kassza táblából (79) sikeresen levonva.
+HÍD INDÍTÁSA a 46 ID-jű termékhez...
+Kiszámolt új szöveges érték: '104:2, 110:6, 116:2'
+Webshop tábla (termekek) SIKERESEN frissítve!

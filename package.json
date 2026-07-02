@@ -1,0 +1,24 @@
+{
+  "name": "phpteszt",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gergo20051223/phpteszt.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Gergo20051223/phpteszt/issues"
+  },
+  "homepage": "https://github.com/Gergo20051223/phpteszt#readme",
+  "devDependencies": {
+    "cypress": "^15.18.0"
+  }
+}
