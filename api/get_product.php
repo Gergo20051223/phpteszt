@@ -15,9 +15,9 @@ try {
 
 $barcode = $_GET['barcode'] ?? '';
 
-// A te adatbázisod alapján: összekötjük a termekek és termek_variaciok táblákat
+// JAVÍTVA: Bekerült a t.ar a SELECT lekérdezésbe!
 $stmt = $pdo->prepare("
-    SELECT t.nev, v.szin, v.meret, v.keszlet, v.barcode 
+    SELECT t.nev, t.ar, v.szin, v.meret, v.keszlet, v.barcode 
     FROM termek_variaciok v
     JOIN termekek t ON v.termek_id = t.id
     WHERE v.barcode = :barcode
