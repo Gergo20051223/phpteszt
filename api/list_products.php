@@ -3,12 +3,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET');
 
-$db = mysqli_connect('localhost', 'root', '123456', 'webportal');
-if (!$db) {
-    echo json_encode(['success' => false, 'message' => 'Adatbázis hiba']);
-    exit;
-}
-mysqli_set_charset($db, "utf8");
+// Beolvassuk a központi adatbázis kapcsolatot (ez már kezeli a titkos adatokat is)
+require_once __DIR__ . '/db.php';
 
 $sql = "SELECT * FROM termekek ORDER BY id DESC";
 $eredmeny = mysqli_query($db, $sql);

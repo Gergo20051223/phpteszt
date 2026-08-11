@@ -31,10 +31,12 @@ if (isset($_GET['kilepes'])) {
 // ==========================================
 // 2. JELSZÓ ELLENŐRZÉS
 // ==========================================
-$titkos_jelszo = "admin123";
+// Beolvassuk a titkos fájlt (ha még nincs beolvasva a configban)
+require_once __DIR__ . '/../db_titkos.php'; 
 
 if (isset($_POST['admin_login'])) {
-    if ($_POST['jelszo'] === $titkos_jelszo) {
+    // Itt a $titkos_jelszo helyett a $admin_jelszo változót használjuk a db_titkos.php-ból
+    if ($_POST['jelszo'] === $admin_jelszo) {
         $_SESSION['admin_belepve'] = true;
         echo "<script>window.location.href='index.php?oldal=admin';</script>";
         exit;

@@ -10,13 +10,12 @@ if (empty($vonalkod) || $valtozas === 0) {
     exit;
 }
 
-$host = 'localhost';
-$db   = 'webportal';
-$user = 'root';
-$pass = '123456';
+// Beolvassuk a titkos adatokat egy könyvtárral feljebbről
+require_once __DIR__ . '/../db_titkos.php';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8", $user, $pass);
+    // A db_titkos.php változóit használjuk a PDO kapcsolathoz is
+    $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8", $db_user, $db_pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // Készlet frissítése a termek_variaciok táblában

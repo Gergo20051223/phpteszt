@@ -1,4 +1,25 @@
 <?php
+    // ==========================================================
+    // JELSZAVAS VÉDELEM FEJLESZTÉS ALATT (Mindenkit blokkol)
+    // ==========================================================
+    $fejlesztoi_felhasznalonev = 'babylon'; // Ezt változtasd meg tetszés szerint
+    $fejlesztoi_jelszo = 'teszteles2026';   // Ezt változtasd meg tetszés szerint
+
+    if (!isset($_SERVER['PHP_AUTH_USER']) || !isset($_SERVER['PHP_AUTH_PW']) ||
+        $_SERVER['PHP_AUTH_USER'] != $fejlesztoi_felhasznalonev || $_SERVER['PHP_AUTH_PW'] != $fejlesztoi_jelszo) {
+        header('WWW-Authenticate: Basic realm="Fejlesztes alatt"');
+        header('HTTP/1.0 401 Unauthorized');
+        // Ez a hibaüzenet jelenik meg, ha a felhasználó a "Mégse" gombra kattint
+        echo '<div style="font-family: sans-serif; text-align: center; margin-top: 50px;">';
+        echo '<h2>A webshop jelenleg fejlesztés alatt áll.</h2>';
+        echo '<p>Kérlek, add meg a hozzáférési adatokat a megtekintéshez.</p>';
+        echo '</div>';
+        exit; // Itt megáll a futás, a böngésző nem kapja meg a HTML-t!
+    }
+    // ==========================================================
+    // VÉDELEM VÉGE
+    // ==========================================================
+
     // Adatbázis és konfiguráció betöltése
     require_once('config/config.php');
 

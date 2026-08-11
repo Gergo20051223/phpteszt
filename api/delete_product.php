@@ -2,12 +2,8 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
-$db = mysqli_connect('localhost', 'root', '123456', 'webportal');
-if (!$db) {
-    echo json_encode(['success' => false, 'message' => 'Adatbázis hiba']);
-    exit;
-}
-mysqli_set_charset($db, "utf8");
+// Beolvassuk a központi db.php-t, ami már kezeli a titkos adatokat és a védelmet is
+require_once __DIR__ . '/db.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 

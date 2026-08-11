@@ -1,6 +1,5 @@
 <?php
-$db = mysqli_connect('localhost', 'root', '123456', 'webportal');
-mysqli_set_charset($db, "utf8");
+require_once 'api/db.php';
 
 $sql = "SELECT * FROM termekek ORDER BY id DESC";
 $eredmeny = mysqli_query($db, $sql);

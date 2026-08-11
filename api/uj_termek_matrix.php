@@ -4,12 +4,8 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST');
 header('Access-Control-Allow-Headers: Content-Type');
 
-$db = mysqli_connect('localhost', 'root', '123456', 'webportal');
-if (!$db) {
-    echo json_encode(['success' => false, 'message' => 'Adatbázis hiba']);
-    exit;
-}
-mysqli_set_charset($db, "utf8");
+// Beolvassuk a központi adatbázis kapcsolatot (ez kezeli a titkos adatokat is)
+require_once __DIR__ . '/db.php';
 
 $adatok = json_decode(file_get_contents('php://input'), true);
 

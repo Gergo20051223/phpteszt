@@ -1,5 +1,7 @@
 <?php
-$db = mysqli_connect('localhost', 'root', '123456', 'webportal');
+// Beolvassuk az api/db.php-t a kapcsolathoz
+require_once 'api/db.php';
+
 if ($db) {
     echo "Sikeres kapcsolat!";
     $res = mysqli_query($db, "SELECT count(*) FROM termekek");

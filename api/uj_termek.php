@@ -18,13 +18,12 @@ $meret = isset($input['meret']) ? $input['meret'] : '';
 $keszlet = isset($input['keszlet']) ? (int)$input['keszlet'] : 0;
 $barcode = $input['barcode'];
 
-$host = 'localhost';
-$db   = 'webportal';
-$user = 'root';
-$pass = '123456';
+// Beolvassuk a titkos adatokat egy könyvtárral feljebbről
+require_once __DIR__ . '/../db_titkos.php';
 
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8", $user, $pass);
+    // Itt a $db_host, $db_user, $db_pass, $db_name változókat a db_titkos.php-ból veszi!
+    $pdo = new PDO("mysql:host=$db_host;dbname=$db_name;charset=utf8", $db_user, $db_pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // 1. Biztonsági ellenőrzés: Létezik már ez a vonalkód?
@@ -38,14 +37,13 @@ try {
     // 2. Megnézzük, van-e már ilyen nevű főtermék
     $stmtFotermek = $pdo->prepare("SELECT id FROM termekek WHERE nev = :nev LIMIT 1");
     $stmtFotermek->execute(['nev' => $nev]);
-    $fotermek = $stmtFotermek->fetch(PDO::FETCH_ASSOC);
+    $fotermek = $stmtFotermek$fotermek = $stmtFotermek->fetch(PDO::FETCH_ASSOC);
 
     if ($fotermek) {
         // Ha már van ilyen ruha, felhasználjuk az ID-ját
         $termek_id = $fotermek['id'];
     } else {
         // Ha nincs, létrehozzuk a főterméket
-        // A 'kategoria' oszlopod kötelező, így adunk neki egy 'Általános' értéket
         $stmtInsertFo = $pdo->prepare("INSERT INTO termekek (nev, ar, kategoria) VALUES (:nev, :ar, 'Általános')");
         $stmtInsertFo->execute(['nev' => $nev, 'ar' => $ar]);
         $termek_id = $pdo->lastInsertId(); // Lekérjük az új azonosítót
