@@ -1,5 +1,4 @@
 <?php
-// Beolvassuk az api/db.php-t a kapcsolathoz
 require_once 'api/db.php';
 
 if ($db) {

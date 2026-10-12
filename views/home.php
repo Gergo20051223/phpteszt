@@ -1,11 +1,9 @@
 <?php
-// Adatbázis kapcsolat megkeresése
 $db_kapcsolat = null;
 foreach (get_defined_vars() as $nev => $ertek) {
     if ($ertek instanceof mysqli) { $db_kapcsolat = $ertek; break; }
 }
 
-// Legfrissebb 4 termék lekérése
 $sql_friss = "SELECT * FROM termekek ORDER BY id DESC LIMIT 4";
 $friss_termekek = mysqli_query($db_kapcsolat, $sql_friss);
 ?>
@@ -45,7 +43,6 @@ $friss_termekek = mysqli_query($db_kapcsolat, $sql_friss);
         <div class="row g-4">
             <?php if ($friss_termekek && mysqli_num_rows($friss_termekek) > 0): ?>
                 <?php while ($termek = mysqli_fetch_assoc($friss_termekek)): 
-                    // Első kép kinyerése a vesszővel elválasztott listából
                     $kepek = explode(',', $termek['kep']);
                     $megjelenitett_kep = trim($kepek[0]);
                 ?>
@@ -116,7 +113,6 @@ $friss_termekek = mysqli_query($db_kapcsolat, $sql_friss);
         transform: translateY(-8px);
         box-shadow: 0 15px 30px rgba(113, 34, 117, 0.15) !important;
     }
-    /* Biztosítjuk, hogy a hosszú nevek ne rontsák el a magasságot */
     .text-truncate {
         overflow: hidden;
         text-overflow: ellipsis;

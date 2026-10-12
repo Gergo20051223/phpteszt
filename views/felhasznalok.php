@@ -2,7 +2,6 @@
     <div class="alert alert-danger">Jogosultlan hozzáférés</div>
 <?php return; endif; ?>
 <?php
-    //felhazsnálókm lekérés
     $sql = "SELECT * FROM users";
 
     $query = $mysql->query($sql);
@@ -46,22 +45,16 @@
 </table>
 
 <script>
-    //DOM objektumok betöltesenk varasa
     $(function(){
-        //form submit event
         $('.userdeleteform').on('submit',function(e){
-            //kikapcsolom a szinkron működést
             e.preventDefault();
-            //globális JS változó: var, let
             let thisform = this;
-            //AJAX hívás
             $.ajax({
                 url:        'controllers/delete.php',
                 method:     'POST',
                 dataType:   'JSON',
                 data:       $(thisform).serialize()
             }).done(function(data){
-                //sikeres a lefutas nincs szerver oldali hiba
                 if(data.success)
                 {
                     $('#usertr-'+data.user_id).remove();

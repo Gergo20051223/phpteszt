@@ -1,1 +1,3 @@
-<?php echo "Itt vagyok!"; ?>
+<?php 
+echo "Itt vagyok!"; 
+?>

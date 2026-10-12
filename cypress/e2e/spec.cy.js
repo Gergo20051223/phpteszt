@@ -1,10 +1,8 @@
 describe('Babylon Webshop - Teljes Vásárlási Folyamat (Szuper-Robot V2)', () => {
 
   beforeEach(() => {
-    // 1. Minden teszt a főoldalról indul
     cy.visit('http://teszt.local/index.php?oldal=termekek');
     
-    // 2. Automata süti-kezelő
     cy.get('body').then(($body) => {
       if ($body.text().includes('Elfogadom')) {
         cy.contains('Elfogadom').click({ force: true });
@@ -16,8 +14,6 @@ describe('Babylon Webshop - Teljes Vásárlási Folyamat (Szuper-Robot V2)', () 
     const kategoriak = ['Bébi', 'Lány', 'Fiú', 'Tini', 'Kiegészítő'];
     
     kategoriak.forEach((kat) => {
-      // JAVÍTÁS: Minden egyes gombnyomás előtt visszatöltjük az alapoldalt, 
-      // hogy a robot ne zavarodjon bele a túl gyors kattintgatásba!
       cy.visit('http://teszt.local/index.php?oldal=termekek');
       
       cy.contains(kat).click();
@@ -34,12 +30,8 @@ describe('Babylon Webshop - Teljes Vásárlási Folyamat (Szuper-Robot V2)', () 
     });
   });
 
-  // ==========================================
-  // A TELJES VÁSÁRLÓI ÚT (KOSÁRTÓL A RENDELÉSIG)
-  // ==========================================
   it('3. Teszt: Teljes rendelés leadása kitöltött adatokkal', () => {
     
-    // --- 1. LÉPÉS: KOSÁRBA RAKÁS ---
     cy.log('🤖 Robot: Első termék kiválasztása...');
     cy.contains('Részletek').first().click();
     
@@ -60,11 +52,9 @@ describe('Babylon Webshop - Teljes Vásárlási Folyamat (Szuper-Robot V2)', () 
 
     cy.get('.alert-success').should('be.visible');
 
-    // --- 2. LÉPÉS: ÁTLÉPÉS A KOSÁRHOZ ---
     cy.log('🤖 Robot: Irány a kosár felület!');
     cy.contains('Kosár').click(); 
     
-    // --- 3. LÉPÉS: TOVÁBB A PÉNZTÁRHOZ ---
     cy.get('body').then(($body) => {
       if ($body.text().includes('Tovább a pénztárhoz')) {
         cy.contains('Tovább a pénztárhoz').click();
@@ -72,7 +62,6 @@ describe('Babylon Webshop - Teljes Vásárlási Folyamat (Szuper-Robot V2)', () 
       }
     });
 
-    // --- 4. LÉPÉS: PÉNZTÁR MEZŐK KITÖLTÉSE ---
     cy.get('body').then(($body) => {
       if ($body.find('input[name="nev"]').length > 0) {
         cy.log('🤖 Robot: Szállítási adatok automatikus kitöltése...');

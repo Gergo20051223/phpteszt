@@ -1,31 +1,20 @@
 <?php 
-// =========================================================
-// A) ÚJ TERMÉK FELTÖLTÉSE (DINAMIKUS KÉSZLET RÁCCSAL)
-// =========================================================
 $uzenet = "";
-if (isset($_POST['termek_mentes'])) {
-    $nev = mysqli_real_escape_string($db, $_POST['nev']);
+if (isset($_POST['termek_mentes'])) {$nev = mysqli_real_escape_string($db,$_POST['nev']);
     $ar = (int)$_POST['ar'];
-    $kategoria = mysqli_real_escape_string($db, $_POST['kategoria']);
-    $leiras = mysqli_real_escape_string($db, $_POST['leiras']);
+    $kategoria = mysqli_real_escape_string($db, $_POST['kategoria']);$leiras = mysqli_real_escape_string($db,$_POST['leiras']);
     
-    // Az új mátrix (rács) adatainak átvétele
-    $keszlet_post = $_POST['keszlet'] ?? [];
+    $keszlet_post =$_POST['keszlet'] ?? [];
     
-    $feltoltott_nevek = [];
-    $hibak = []; 
+    $feltoltott_nevek = [];$hibak = []; 
     
-    // Képfeltöltés logika
     if (!empty($_FILES['kepek']['name'][0])) {
-        foreach ($_FILES['kepek']['name'] as $kulcs => $eredeti_nev) {
-            if ($_FILES['kepek']['error'][$kulcs] == 0) {
-                $kiterjesztes = pathinfo($eredeti_nev, PATHINFO_EXTENSION);
-                $uj_nev = time() . "_" . mt_rand(100,999) . "_" . $kulcs . "." . $kiterjesztes;
+        foreach ($_FILES['kepek']['name'] as $kulcs =>$eredeti_nev) {
+            if ($_FILES['kepek']['error'][$kulcs] == 0) {$kiterjesztes = pathinfo($eredeti_nev, PATHINFO_EXTENSION);$uj_nev = time() . "_" . mt_rand(100,999) . "_" . $kulcs . "." . $kiterjesztes;
                 if (move_uploaded_file($_FILES['kepek']['tmp_name'][$kulcs], "img/" . $uj_nev)) {
-                    $feltoltott_nevek[] = $uj_nev;
+                    $feltoltott_nevek[] =$uj_nev;
                 }
-            } else if ($_FILES['kepek']['error'][$kulcs] == 1) {
-                $hibak[] = "Egy vagy több kép mérete meghaladja a szerver korlátját (Max 2MB)!";
+            } else if ($_FILES['kepek']['error'][$kulcs] == 1) {$hibak[] = "Egy vagy több kép mérete meghaladja a szerver korlátját (Max 2MB)!";
             }
         }
     }
@@ -33,66 +22,42 @@ if (isset($_POST['termek_mentes'])) {
     $kepek_string = implode(",", $feltoltott_nevek);
     if (!empty($feltoltott_nevek) || true) {
         
-        // --- ADATOK ELŐKÉSZÍTÉSE A WEBSHOP SZÁMÁRA (A HÍD) ---
-        $meret_osszesito = [];
-        $szin_lista = array_keys($keszlet_post);
-        $szin_mentes_str = mysqli_real_escape_string($db, implode(', ', $szin_lista));
+        $meret_osszesito = [];$szin_lista = array_keys($keszlet_post);$szin_mentes_str = mysqli_real_escape_string($db, implode(', ',$szin_lista));
 
-        // Összeszámoljuk a rácsból, hogy egy méretből összesen (színektől függetlenül) mennyi van
-        foreach ($keszlet_post as $szin => $meretek_tomb) {
-            foreach ($meretek_tomb as $meret => $darab) {
+        foreach ($keszlet_post as $szin =>$meretek_tomb) {
+            foreach ($meretek_tomb as $meret =>$darab) {
                 $darab = (int)$darab;
-                if (!isset($meret_osszesito[$meret])) {
-                    $meret_osszesito[$meret] = 0;
-                }
-                $meret_osszesito[$meret] += $darab;
+                if (!isset($meret_osszesito[$meret])) {$meret_osszesito[$meret] = 0;                 }$meret_osszesito[$meret] +=$darab;
             }
         }
 
         $meret_db_mentes = [];
-        foreach ($meret_osszesito as $m => $db_szam) {
-            $meret_db_mentes[] = trim($m) . ':' . $db_szam;
+        foreach ($meret_osszesito as$m => $db_szam) {$meret_db_mentes[] = trim($m) . ':' .$db_szam;
         }
-        $meretek_mentes_str = mysqli_real_escape_string($db, implode(', ', $meret_db_mentes));
-        // ------------------------------------------------------
+        $meretek_mentes_str = mysqli_real_escape_string($db, implode(', ', $meret_db_mentes));$mentes_sql = "INSERT INTO termekek (nev, ar, kategoria, leiras, meretek, szin, kep) VALUES ('$nev', '$ar', '$kategoria', '$leiras', '$meretek_mentes_str', '$szin_mentes_str', '$kepek_string')";
         
-        // 1. FŐ TERMÉK MENTÉSE (Már az automatikusan kiszámolt híd adatokkal!)
-        $mentes_sql = "INSERT INTO termekek (nev, ar, kategoria, leiras, meretek, szin, kep) VALUES ('$nev', '$ar', '$kategoria', '$leiras', '$meretek_mentes_str', '$szin_mentes_str', '$kepek_string')";
-        
-        if (mysqli_query($db, $mentes_sql)) {
-            $uj_termek_azonosito = mysqli_insert_id($db);
-            $general_darab = 0;
+        if (mysqli_query($db, $mentes_sql)) {$uj_termek_azonosito = mysqli_insert_id($db);$general_darab = 0;
             
-            // Vonalkód rajzoló előkészítése
             $vonalkod_rajzolo = new Picqer\Barcode\BarcodeGeneratorPNG();
 
-            // 2. VARIÁCIÓK ÉS VONALKÓDOK GENERÁLÁSA A RÁCS ALAPJÁN
-            foreach ($keszlet_post as $szin => $meretek_tomb) {
-                $tiszta_szin = mysqli_real_escape_string($db, trim($szin));
+            foreach ($keszlet_post as$szin => $meretek_tomb) {$tiszta_szin = mysqli_real_escape_string($db, trim($szin));
                 
-                foreach ($meretek_tomb as $meret => $darab) {
-                    $tiszta_meret = mysqli_real_escape_string($db, trim($meret));
+                foreach ($meretek_tomb as$meret => $darab) {$tiszta_meret = mysqli_real_escape_string($db, trim($meret));
                     $darab = (int)$darab;
                     
-                    // Egyedi vonalkód generálása (10 + id + random)
-                    $random_szam = rand(1000, 9999);
-                    $barcode = "10" . str_pad($uj_termek_azonosito, 3, "0", STR_PAD_LEFT) . $random_szam;
+                    $random_szam = rand(1000, 9999);$barcode = "10" . str_pad($uj_termek_azonosito, 3, "0", STR_PAD_LEFT) . $random_szam;
                     
-                    // Fizikai vonalkód kép mentése
                     try {
-                        $vonalkod_kep_adat = $vonalkod_rajzolo->getBarcode($barcode, $vonalkod_rajzolo::TYPE_CODE_128);
-                        $vonalkod_mentes_helye = '/var/www/portal/barcodes/' . $barcode . '.png';
-                        @file_put_contents($vonalkod_mentes_helye, $vonalkod_kep_adat);
-                    } catch (Exception $e) {
-                        $hibak[] = "Nem sikerült a vonalkód képet elmenteni.";
+                        $vonalkod_kep_adat =$vonalkod_rajzolo->getBarcode($barcode,$vonalkod_rajzolo::TYPE_CODE_128);
+                        $vonalkod_mentes_helye = '/var/www/portal/barcodes/' .$barcode . '.png';
+                        @file_put_contents($vonalkod_mentes_helye,$vonalkod_kep_adat);
+                    } catch (Exception $e) {$hibak[] = "Nem sikerült a vonalkód képet elmenteni.";
                     }
 
-                    // Beszúrás az ÚJ variációk táblába (Még a 0 darabosokat is elmentjük, hogy meglegyen a kódja egy későbbi bevételezéshez!)
                     $sql_var = "INSERT INTO termek_variaciok (termek_id, szin, meret, keszlet, barcode) 
                                 VALUES ($uj_termek_azonosito, '$tiszta_szin', '$tiszta_meret', $darab, '$barcode')";
                     
-                    if (mysqli_query($db, $sql_var)) {
-                        $general_darab++;
+                    if (mysqli_query($db, $sql_var)) {$general_darab++;
                     } else {
                         $hibak[] = "Adatbázis hiba a vonalkódnál: " . mysqli_error($db);
                     }
@@ -100,8 +65,7 @@ if (isset($_POST['termek_mentes'])) {
             }
 
             $uzenet = "<div class='alert alert-success rounded-pill shadow-sm'><i class='bi bi-check-circle-fill me-2'></i>Sikeres feltöltés! Képek száma: " . count($feltoltott_nevek) . " db. <br><b>$general_darab db egyedi vonalkód sikeresen létrehozva!</b></div>";
-            if (!empty($hibak)) {
-                $uzenet .= "<div class='alert alert-warning mt-2 rounded-pill'><i class='bi bi-exclamation-triangle me-2'></i>" . implode("<br>", array_unique($hibak)) . "</div>";
+            if (!empty($hibak)) {$uzenet .= "<div class='alert alert-warning mt-2 rounded-pill'><i class='bi bi-exclamation-triangle me-2'></i>" . implode("<br>", array_unique($hibak)) . "</div>";
             }
         } else {
             $uzenet = "<div class='alert alert-danger rounded-pill'>Hiba történt az adatbázisban mentéskor: " . mysqli_error($db) . "</div>";
@@ -182,7 +146,6 @@ if (isset($_POST['termek_mentes'])) {
 </div>
 
 <script>
-    // Kép előnézet scriptje (Eredeti)
     const picker = document.getElementById('filePicker');
     const grid = document.getElementById('previewGrid');
     const container = document.getElementById('inputContainer');
@@ -211,7 +174,6 @@ if (isset($_POST['termek_mentes'])) {
         });
     }
 
-    // --- ÚJ: DINAMIKUS RÁCS SCRIPT ---
     document.addEventListener('DOMContentLoaded', function() {
         const szinekInput = document.getElementById('szinek_input');
         const meretekInput = document.getElementById('meretek_input');
@@ -236,7 +198,6 @@ if (isset($_POST['termek_mentes'])) {
             meretek.forEach(meret => {
                 html += `<tr><td class="fw-bold bg-light text-start">${meret}</td>`;
                 szinek.forEach(szin => {
-                    // Itt hozzuk létre a beviteli mezőket. A neve: keszlet[Szín][Méret] lesz.
                     html += `<td>
                                 <input type="number" name="keszlet[${szin}][${meret}]" class="form-control text-center mx-auto rounded-pill border-0 bg-light" style="max-width: 90px;" value="0" min="0" required>
                              </td>`;
@@ -247,7 +208,6 @@ if (isset($_POST['termek_mentes'])) {
             racsContainer.innerHTML = html;
         }
 
-        // Figyeljük, ha a felhasználó gépel a mezőkbe
         szinekInput.addEventListener('input', frissitRacs);
         meretekInput.addEventListener('input', frissitRacs);
     });

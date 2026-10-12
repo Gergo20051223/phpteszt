@@ -89,21 +89,16 @@
         </form>
     </div>
 </div>
-<script>
-    //DOM objektumok betöltesenk varasa
+<script> 
     $(function(){
-        //form submit event
         $('#regform').on('submit',function(e){
-            //kikapcsolom a szinkron működést
             e.preventDefault();
-            //AJAX hívás
             $.ajax({
                 url:        'controllers/regisztracio.php',
                 method:     'POST',
                 dataType:   'JSON',
                 data:       $('#regform').serialize()
             }).done(function(data){
-                //sikeres a lefutas nincs szerver oldali hiba
                 $('#ajax-uzenet').text(data.uzenet).removeClass().addClass(data.class);
             }).fail(function(){
                 alert('Szerver hiba');

@@ -125,7 +125,6 @@
         document.getElementById('cookie-banner').style.display = 'none';
     }
 
-    // Csak akkor jelenjen meg, ha még nem nyomott rá
     window.onload = function() {
         if (!localStorage.getItem('babylon_cookies')) {
             document.getElementById('cookie-banner').style.display = 'block';

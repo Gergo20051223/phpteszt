@@ -27,7 +27,7 @@ $osszesen = 0;
                     $termek_query = mysqli_query($db_kapcsolat, "SELECT * FROM termekek WHERE id = '$id'");
                     $termek_adat = mysqli_fetch_assoc($termek_query);
                     
-                    if(!$termek_adat) continue; // Ha időközben törölték a terméket
+                    if(!$termek_adat) continue;
                     
                     $reszosszeg = $termek_adat['ar'] * $tetel['db'];
                     $osszesen += $reszosszeg;

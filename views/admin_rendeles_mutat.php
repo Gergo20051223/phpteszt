@@ -1,5 +1,4 @@
 <?php
-// Ez a fájl: views/admin_rendeles_mutat.php
 if (!isset($_GET['id'])) { echo "Nincs megadva rendelés ID!"; return; }
 
 $r_id = (int)$_GET['id'];

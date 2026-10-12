@@ -1,32 +1,26 @@
 <?php
-    // ==========================================================
-    // JELSZAVAS VÉDELEM FEJLESZTÉS ALATT (Mindenkit blokkol)
-    // ==========================================================
-    $fejlesztoi_felhasznalonev = 'babylon'; // Ezt változtasd meg tetszés szerint
-    $fejlesztoi_jelszo = 'teszteles2026';   // Ezt változtasd meg tetszés szerint
+$felhasznalonev = 'alma123';
+$jelszo = 'alma123';
 
-    if (!isset($_SERVER['PHP_AUTH_USER']) || !isset($_SERVER['PHP_AUTH_PW']) ||
-        $_SERVER['PHP_AUTH_USER'] != $fejlesztoi_felhasznalonev || $_SERVER['PHP_AUTH_PW'] != $fejlesztoi_jelszo) {
-        header('WWW-Authenticate: Basic realm="Fejlesztes alatt"');
-        header('HTTP/1.0 401 Unauthorized');
-        // Ez a hibaüzenet jelenik meg, ha a felhasználó a "Mégse" gombra kattint
-        echo '<div style="font-family: sans-serif; text-align: center; margin-top: 50px;">';
-        echo '<h2>A webshop jelenleg fejlesztés alatt áll.</h2>';
-        echo '<p>Kérlek, add meg a hozzáférési adatokat a megtekintéshez.</p>';
-        echo '</div>';
-        exit; // Itt megáll a futás, a böngésző nem kapja meg a HTML-t!
-    }
-    // ==========================================================
-    // VÉDELEM VÉGE
-    // ==========================================================
+if (isset($_SERVER['HTTP_AUTHORIZATION']) && !isset($_SERVER['PHP_AUTH_USER'])) {
+    list($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW']) = explode(':', base64_decode(substr($_SERVER['HTTP_AUTHORIZATION'], 6)));
+} elseif (isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION']) && !isset($_SERVER['PHP_AUTH_USER'])) {
+    list($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW']) = explode(':', base64_decode(substr($_SERVER['REDIRECT_HTTP_AUTHORIZATION'], 6)));
+}
 
-    // Adatbázis és konfiguráció betöltése
-    require_once('config/config.php');
+if (!isset($_SERVER['PHP_AUTH_USER']) || !isset($_SERVER['PHP_AUTH_PW']) || 
+    $_SERVER['PHP_AUTH_USER'] != $felhasznalonev || $_SERVER['PHP_AUTH_PW'] != $jelszo) {
+    
+    header('WWW-Authenticate: Basic realm="Fejlesztes alatt"');
+    header('HTTP/1.0 401 Unauthorized');
+    die("Az oldal fejlesztés alatt áll. Nincs jogosultságod a megtekintéshez.");
+}
 
-    // Munkamenet indítása (fontos a kosár, a sütik ÉS AZ ADMIN BELÉPÉS miatt)
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
+require_once('config/config.php');
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 ?>
 <!DOCTYPE html>
 <html lang="hu">
@@ -60,7 +54,6 @@
             flex-direction: column;
         }
 
-        /* Linkek alapértelmezett színeinek kikapcsolása */
         a { text-decoration: none !important; }
         a:not(.btn):not(.nav-link) { color: inherit !important; }
 
@@ -100,22 +93,17 @@
         
         <main class="mt-4 pb-5">
         <?php
-            // AZ OLDAL MEGHATÁROZÁSA AZ URL-BŐL
             $oldal = (isset($_GET['oldal']) && !empty($_GET['oldal'])) ? $_GET['oldal'] : 'home';
 
-            // JAVÍTOTT ROUTER: Most már CSAK a views/admin.php-t hajlandó betölteni adminnál!
             if ($oldal === 'admin') {
                 $fajl = "views/admin.php";
             } else {
-                // Minden más oldal a views mappából
                 $fajl = "views/" . $oldal . ".php";
             }
 
-            // FÁJL BEILLESZTÉSE VAGY HIBAÜZENET
             if (file_exists($fajl)) {
                 include_once($fajl);
             } else {
-                // Ha a fájl nem található, piros hibaüzenet
                 echo "<div class='container mt-5 text-center'>
                         <div class='alert alert-danger shadow-sm rounded-4 p-4 d-inline-block' style='max-width: 600px;'>
                             <h3 class='fw-bold'><i class='bi bi-exclamation-triangle me-2'></i>A fájl nem található!</h3>

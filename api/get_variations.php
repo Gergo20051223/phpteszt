@@ -1,13 +1,10 @@
 <?php
-// api/get_variations.php
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 require_once 'db.php';
 
-// Összekapcsoljuk a termekek és a termek_variaciok táblát, 
-// hogy a telefon egyben lássa a nevet, árat és a vonalkódot!
 $sql = "SELECT 
             v.id AS variacio_id,
             v.termek_id,
@@ -35,7 +32,6 @@ if ($result) {
     die(json_encode(["error" => "SQL Hiba: " . $conn->error]));
 }
 
-// JSON válasz a mobilappnak
 echo json_encode([
     "status" => "success",
     "count" => count($variaciok),

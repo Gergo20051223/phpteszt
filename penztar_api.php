@@ -6,8 +6,6 @@ date_default_timezone_set('Europe/Budapest');
 $db = $mysql;
 mysqli_set_charset($db, 'utf8mb4');
 
-// ... innen folytatódik a megszokott kódod ...
-
 header('Content-Type: application/json; charset=utf-8');
 
 if (!isset($_SESSION['penztar_kosar'])) {
@@ -16,19 +14,13 @@ if (!isset($_SESSION['penztar_kosar'])) {
 
 $akcio = $_POST['akcio'] ?? '';
 
-// =========================================================
-// 1. TERMÉK HOZZÁADÁSA (OKOS ÁRSZÁMOLÁSSAL)
-// =========================================================
 if ($akcio === 'hozzaad') {
     $barcode = trim($_POST['barcode'] ?? '');
-    
-    // --- MAGYAR BILLENTYŰZET JAVÍTÁS (VONALKÓD OLVASÓHOZ) ---
     $barcode = str_ireplace(['ö', 'Ö'], '0', $barcode);
 
     if ($barcode !== '') {
         $barcode = mysqli_real_escape_string($db, $barcode);
 
-        // BEKERÜLT A t.id AS termek_id A LEKÉRDEZÉSBE!
         $sql = "SELECT tv.id AS var_id, t.id AS termek_id, t.nev AS termek_nev, tv.szin, tv.meret, t.ar, tv.barcode, tv.keszlet
                 FROM termek_variaciok tv
                 JOIN termekek t ON tv.termek_id = t.id
@@ -41,7 +33,6 @@ if ($akcio === 'hozzaad') {
             $var_id = $termek['var_id'];
             $termek_id = $termek['termek_id'];
             
-            // --- AKCIÓS ÁR SZÁMOLÁSA RÖPTÉBEN ---
             $eredeti_ar = $termek['ar'];
             $vegleges_ar = $eredeti_ar;
             $akcio_neve = "";
@@ -63,7 +54,6 @@ if ($akcio === 'hozzaad') {
                 $vegleges_ar = round($eredeti_ar * (1 - ($kedvezmeny / 100)));
                 $akcio_neve = $prom['name'] . " (-" . $kedvezmeny . "%)";
             }
-            // ------------------------------------
 
             if (isset($_SESSION['penztar_kosar'][$var_id])) {
                 $_SESSION['penztar_kosar'][$var_id]['darab']++;
@@ -71,9 +61,9 @@ if ($akcio === 'hozzaad') {
                 $_SESSION['penztar_kosar'][$var_id] = [
                     'id' => $var_id,
                     'nev' => $termek['termek_nev'] . ' - ' . $termek['szin'] . ' (' . $termek['meret'] . ')',
-                    'eredeti_ar' => $eredeti_ar, // Eltároljuk a régi árat is
-                    'ar' => $vegleges_ar,        // Ez már az akciós ár (ha van)
-                    'akcio_neve' => $akcio_neve, // Ha üres, nincs akció
+                    'eredeti_ar' => $eredeti_ar,
+                    'ar' => $vegleges_ar,
+                    'akcio_neve' => $akcio_neve,
                     'barcode' => $termek['barcode'],
                     'darab' => 1
                 ];
@@ -81,20 +71,13 @@ if ($akcio === 'hozzaad') {
         }
     }
 }
-// =========================================================
-// 2. TÖRLÉS A KOSÁRBÓL
-// =========================================================
 elseif ($akcio === 'torol') {
     $id = (int)($_POST['id'] ?? 0);
     unset($_SESSION['penztar_kosar'][$id]);
 }
-// =========================================================
-// 3. FIZETÉS ÉS KÉSZLET LEVONÁS (ÉRINTETLEN!)
-// =========================================================
 elseif ($akcio === 'fizetes') {
     $erintett_termekek = [];
     
-    // Feketedoboz indítása
     $log = "--- ÚJ FIZETÉS INDÍTVA: " . date('Y-m-d H:i:s') . " ---\n";
 
     foreach ($_SESSION['penztar_kosar'] as $var_id => $tetel) {
@@ -110,7 +93,6 @@ elseif ($akcio === 'fizetes') {
             $log .= "HIBA! Nem találom a főterméket! SQL hiba: " . mysqli_error($db) . "\n";
         }
 
-        // 1. Levonás a kassza rendszerből (ÚJ tábla)
         $update_var = mysqli_query($db, "UPDATE termek_variaciok SET keszlet = keszlet - $levonando_db WHERE id = $var_id");
         if ($update_var) {
             $log .= "Kassza táblából ($var_id) sikeresen levonva.\n";
@@ -119,7 +101,6 @@ elseif ($akcio === 'fizetes') {
         }
     }
     
-    // 2. SZINKRONIZÁLÓ HÍD
     $erintett_termekek = array_unique($erintett_termekek);
     foreach ($erintett_termekek as $t_id) {
         $t_id = (int)$t_id;
@@ -147,15 +128,11 @@ elseif ($akcio === 'fizetes') {
         }
     }
 
-    // Feketedoboz mentése fájlba
     file_put_contents('kassza_hiba_log.txt', $log, FILE_APPEND);
 
     $_SESSION['penztar_kosar'] = [];
 }
 
-// =========================================================
-// 4. HTML TÁBLÁZAT ÉS VÉGÖSSZEG GENERÁLÁSA
-// =========================================================
 $vegosszeg = 0;
 $html = '';
 
@@ -164,7 +141,6 @@ foreach ($_SESSION['penztar_kosar'] as $id => $t) {
     $vegosszeg += $osszeg;
     $nev = htmlspecialchars($t['nev']);
 
-    // ÚJ: Szép ármegjelenítés (Ha akciós, áthúzza a régit és kiírja az akció nevét)
     $ar_megjelenites = number_format($t['ar'], 0, ',', ' ') . " Ft";
     if (isset($t['akcio_neve']) && $t['akcio_neve'] != "") {
         $ar_megjelenites = "

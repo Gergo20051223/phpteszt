@@ -62,22 +62,17 @@
 </div>
 
 <style>
-    /* NYOMTATÁSI NÉZET SZABÁLYAI */
     @media print {
-        /* Elrejtünk mindent a weboldalon (beleértve a menüt és a láblécet is) */
         body * {
             visibility: hidden;
         }
-        /* Fehér háttér a papír miatt */
         body {
             background-color: white !important;
             background-image: none !important;
         }
-        /* CSAK a #nyomtathato-resz azonosítójú dobozt és annak tartalmát tesszük láthatóvá */
         #nyomtathato-resz, #nyomtathato-resz * {
             visibility: visible;
         }
-        /* A dobozt felhúzzuk a papír bal felső sarkába, hogy ne legyen üres űr felette */
         #nyomtathato-resz {
             position: absolute;
             left: 0;
@@ -88,7 +83,6 @@
             box-shadow: none !important;
             border: none !important;
         }
-        /* A nem nyomtatandó elemeket (gombok, kék infódoboz) teljesen kivesszük a helyfoglalásból is */
         .d-print-none {
             display: none !important;
         }

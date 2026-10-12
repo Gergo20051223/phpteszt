@@ -1,23 +1,17 @@
 <?php
-
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
-// PHPMailer behívása a fájl legelején
+
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-// VONALKÓD MOTOR BETÖLTÉSE
-require_once '/var/www/portal/vendor/autoload.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
-// Útvonalak a PHPMailer fájlokhoz
 require_once 'phpmailer/Exception.php';
 require_once 'phpmailer/PHPMailer.php';
 require_once 'phpmailer/SMTP.php';
 
-// ==========================================
-// 1. MUNKAMENET ÉS KIJELENTKEZÉS
-// ==========================================
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -28,14 +22,9 @@ if (isset($_GET['kilepes'])) {
     exit;
 }
 
-// ==========================================
-// 2. JELSZÓ ELLENŐRZÉS
-// ==========================================
-// Beolvassuk a titkos fájlt (ha még nincs beolvasva a configban)
 require_once __DIR__ . '/../db_titkos.php'; 
 
 if (isset($_POST['admin_login'])) {
-    // Itt a $titkos_jelszo helyett a $admin_jelszo változót használjuk a db_titkos.php-ból
     if ($_POST['jelszo'] === $admin_jelszo) {
         $_SESSION['admin_belepve'] = true;
         echo "<script>window.location.href='index.php?oldal=admin';</script>";
@@ -45,9 +34,6 @@ if (isset($_POST['admin_login'])) {
     }
 }
 
-// ==========================================
-// 3. BELÉPTETŐ KÉPERNYŐ
-// ==========================================
 if (!isset($_SESSION['admin_belepve'])) {
 ?>
     <div class="container mt-5 mb-5 d-flex justify-content-center align-items-center" style="min-height: 60vh;">
@@ -76,13 +62,11 @@ if (!isset($_SESSION['admin_belepve'])) {
     return;
 }
 
-// ==========================================
-// 4. ADATBÁZIS KAPCSOLAT ÉS AUTO-FIX
-// ==========================================
 $db = null;
 foreach (get_defined_vars() as $valtozo_nev => $ertek) {
     if ($ertek instanceof mysqli) { $db = $ertek; break; }
 }
+if(!$db) { global $db; }
 
 $db_hiba_uzenet = "";
 if ($db) {
@@ -110,24 +94,22 @@ if ($db) {
 $admin_oldal = isset($_GET['admin_aloldal']) ? $_GET['admin_aloldal'] : 'feltoltes';
 ?>
 
-<!-- SWEETALERT2: SZÉP FELUGRÓ ABLAKOK -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-function szepTorles(event, formElement, szoveg) {
-    event.preventDefault(); // Megállítja az azonnali törlést
+function szepTorlesBiztos(form) {
     Swal.fire({
         title: 'Biztosan törlöd?',
-        text: szoveg,
+        text: 'Véglegesen törlöd ezt a terméket az adatbázisból!',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#e74c3c', // Szép piros
-        cancelButtonColor: '#6c757d', // Szürke
+        confirmButtonColor: '#e74c3c',
+        cancelButtonColor: '#6c757d',
         confirmButtonText: '<i class="bi bi-trash"></i> Igen, törlöm',
         cancelButtonText: 'Mégse',
         reverseButtons: true
     }).then((result) => {
         if (result.isConfirmed) {
-            formElement.submit(); // Ha rányom az igenre, elküldi a formot
+            form.submit();
         }
     });
 }
@@ -178,83 +160,15 @@ function szepTorles(event, formElement, szoveg) {
             <?= $db_hiba_uzenet ?>
             
         <?php 
-        // =========================================================
-        // A) ÚJ TERMÉK FELTÖLTÉSE
-        // =========================================================
         if ($admin_oldal == 'uj_termek' || $admin_oldal == 'feltoltes'): 
             include 'views/admin_feltoltes.php';
             
-        // =========================================================
-        // B) TERMÉKEK LISTÁZÁSA
-        // =========================================================
         elseif ($admin_oldal == 'termekek'):
-                if (isset($_POST['termek_torles'])) {
-                    $torol_id = (int)$_POST['torlendo_id'];
-                    mysqli_query($db, "DELETE FROM termekek WHERE id = $torol_id");
-                    echo "<script>window.location.href='index.php?oldal=admin&admin_aloldal=termekek';</script>";
-                    exit;
-                }
-        ?>
-            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3 class="fw-bold mb-0" style="color: var(--babylon-lila);"><i class="bi bi-box-seam me-2"></i>Termékek Kezelése</h3>
-                    <a href="index.php?oldal=admin&admin_aloldal=feltoltes" class="btn btn-sm btn-primary rounded-pill fw-bold">Új Hozzáadása</a>
-                </div>
-                
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Kép</th>
-                                <th>Név</th>
-                                <th>Kategória</th>
-                                <th>Ár</th>
-                                <th class="text-end">Műveletek</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php 
-                            if($db) {
-                                $res = mysqli_query($db, "SELECT * FROM termekek ORDER BY id DESC");
-                                while($row = mysqli_fetch_assoc($res)):
-                                    $kepek = explode(',', $row['kep']);
-                                    $elso_kep = trim($kepek[0]);
-                            ?>
-                            <tr>
-                                <td><img src="img/<?= $elso_kep ?>" class="rounded-3" style="width: 50px; height: 50px; object-fit: cover;"></td>
-                                <td class="fw-bold"><?= $row['nev'] ?></td>
-                                <td><span class="badge bg-secondary"><?= $row['kategoria'] ?></span></td>
-                                <td class="text-primary fw-bold"><?= number_format($row['ar'],0,',',' ') ?> Ft</td>
-                                <td class="text-end">
-                                    <a href="index.php?oldal=admin&admin_aloldal=szerkeszt&id=<?= $row['id'] ?>" class="btn btn-sm btn-outline-secondary rounded-pill me-1" title="Szerkesztés">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <!-- ITT HASZNÁLJUK A SZÉP TÖRLÉST A TERMÉKEKNÉL IS! -->
-                                    <form method="POST" class="d-inline" onsubmit="szepTorles(event, this, 'Véglegesen törlöd ezt a terméket az adatbázisból!');">
-                                        <input type="hidden" name="torlendo_id" value="<?= $row['id'] ?>">
-                                        <button type="submit" name="termek_torles" class="btn btn-sm btn-outline-danger rounded-pill" title="Törlés">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                            <?php endwhile;
-                            } ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            include 'views/admin_termekek.php';
 
-        <?php 
-        // =========================================================
-        // C) TERMÉK SZERKESZTÉSE
-        // =========================================================
         elseif ($admin_oldal == 'szerkeszt'): 
             include 'views/admin_szerkeszt.php';
 
-        // =========================================================
-        // D) RENDELÉSEK LISTÁZÁSA
-        // =========================================================
         elseif ($admin_oldal == 'rendelesek'): 
             if (file_exists('views/admin_rendelesek.php')) {
                 include 'views/admin_rendelesek.php';
@@ -262,7 +176,6 @@ function szepTorles(event, formElement, szoveg) {
         ?>
             <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
                 <h3 class="fw-bold mb-4" style="color: var(--babylon-lila);"><i class="bi bi-cart-check me-2"></i>Rendelések Áttekintése</h3>
-                
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
                         <thead class="table-light">
@@ -290,11 +203,7 @@ function szepTorles(event, formElement, szoveg) {
                                         if ($aktualis_statusz == 'Feldolgozás alatt') { $badge_class = 'bg-warning text-dark'; $ikon = '<i class="bi bi-box-seam me-1"></i>'; }
                                         if ($aktualis_statusz == 'Kiszállítás alatt') { $badge_class = 'bg-info text-dark'; $ikon = '<i class="bi bi-truck me-1"></i>'; }
                                         if ($aktualis_statusz == 'Teljesítve') { $badge_class = 'bg-success'; $ikon = '<i class="bi bi-check-all me-1"></i>'; }
-                                        
-                                        if ($aktualis_statusz == 'Fizetve (Stripe)') { 
-                                            $badge_class = 'bg-success shadow-sm px-3';
-                                            $ikon = '<i class="bi bi-credit-card-fill me-1"></i>'; 
-                                        }
+                                        if ($aktualis_statusz == 'Fizetve (Stripe)') { $badge_class = 'bg-success shadow-sm px-3'; $ikon = '<i class="bi bi-credit-card-fill me-1"></i>'; }
                             ?>
                             <tr>
                                 <td class="fw-bold text-muted">#<?= $r['id'] ?></td>
@@ -319,39 +228,21 @@ function szepTorles(event, formElement, szoveg) {
             </div>
 
         <?php 
-        // =========================================================
-        // E) RENDELÉS MEGTEKINTÉSE & ÁLLAPOT FRISSÍTÉSE
-        // =========================================================
         elseif ($admin_oldal == 'rendeles_mutat' && isset($_GET['id'])): 
             include 'views/admin_rendeles_mutat.php';
 
-        // =========================================================
-        // F) VONALKÓDOK MEGJELENÍTÉSE ÉS NYOMTATÁSA
-        // =========================================================
         elseif ($admin_oldal == 'vonalkodok'): 
             include 'views/admin_vonalkodok.php';
         
-        // =========================================================
-        // G) PÉNZTÁR MODUL ALOLDAL BEHÍVÁSA
-        // =========================================================
         elseif ($admin_oldal == 'penztar'): 
             include 'views/admin_penztar.php';
 
-        // =========================================================
-        // AKCIÓK LISTÁZÁSA (KEZELŐ FELÜLET)
-        // =========================================================
         elseif ($admin_oldal == 'akciok_lista'): 
             include 'views/admin_akcio_kezelo.php';
 
-        // =========================================================
-        // AKCIÓ SZERKESZTÉSE 
-        // =========================================================
         elseif ($admin_oldal == 'akcio_szerkeszt' && isset($_GET['id'])): 
             include 'views/admin_akcio_szerkeszt.php';
 
-        // =========================================================
-        // H) AKCIÓ LÉTREHOZÁSA (ŰRLAP)
-        // =========================================================
         elseif ($admin_oldal == 'akciok'): 
             include 'views/admin_akciok.php';
         

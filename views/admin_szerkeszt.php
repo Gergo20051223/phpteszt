@@ -1,38 +1,21 @@
- <?php
- 
+<?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-// ... a többi kódod ...
-// =========================================================
-// C) TERMÉK SZERKESZTÉSE (KÜLÖN FÁJLBAN)
-// =========================================================
-$szerkeszt_id = (int)$_GET['id'];
-$uzenet = "";
+
+$szerkeszt_id = (int)$_GET['id'];$uzenet = "";
 
 if (isset($_POST['termek_frissites'])) {
-    $nev = mysqli_real_escape_string($db, $_POST['nev']);
-    $ar = (int)$_POST['ar'];
-    $kategoria = mysqli_real_escape_string($db, $_POST['kategoria']);
-    $leiras = mysqli_real_escape_string($db, $_POST['leiras']);
-    
-    // Az új mátrix (rács) adatainak átvétele a módosításból
-    $keszlet_post = $_POST['keszlet'] ?? [];
-    
-    $uj_kepek_string = "";
-    $feltoltott_nevek = [];
-    $hibak = [];
+    $nev = mysqli_real_escape_string($db, $_POST['nev']);$ar = (int)$_POST['ar'];$kategoria = mysqli_real_escape_string($db,$_POST['kategoria']);
+    $leiras = mysqli_real_escape_string($db, $_POST['leiras']);$keszlet_post = $_POST['keszlet'] ?? [];$uj_kepek_string = "";
+    $feltoltott_nevek = [];$hibak = [];
 
-    // Képfeltöltés kezelése (Hiba javítva!)
     if (!empty($_FILES['kepek']['name'][0])) {
-        foreach ($_FILES['kepek']['name'] as $kulcs => $eredeti_nev) {
-            if ($_FILES['kepek']['error'][$kulcs] == 0) {
-                $kiterjesztes = pathinfo($eredeti_nev, PATHINFO_EXTENSION);
-                $uj_nev = time() . "_" . mt_rand(100,999) . "_" . $kulcs . "." . $kiterjesztes;
+        foreach ($_FILES['kepek']['name'] as $kulcs =>$eredeti_nev) {
+            if ($_FILES['kepek']['error'][$kulcs] == 0) {$kiterjesztes = pathinfo($eredeti_nev, PATHINFO_EXTENSION);$uj_nev = time() . "_" . mt_rand(100,999) . "_" . $kulcs . "." . $kiterjesztes;
                 if (move_uploaded_file($_FILES['kepek']['tmp_name'][$kulcs], "img/" . $uj_nev)) {
-                    $feltoltott_nevek[] = $uj_nev;
+                    $feltoltott_nevek[] =$uj_nev;
                 }
-            } else if ($_FILES['kepek']['error'][$kulcs] == 1) {
-                $hibak[] = "Egy kép túl nagy (Max 2MB)!";
+            } else if ($_FILES['kepek']['error'][$kulcs] == 1) {$hibak[] = "Egy kép túl nagy (Max 2MB)!";
             }
         }
         if (!empty($feltoltott_nevek)) {
@@ -40,35 +23,25 @@ if (isset($_POST['termek_frissites'])) {
         }
     }
 
-    // --- ADATOK ELŐKÉSZÍTÉSE ÉS MÁTRIX MENTÉSE ---
-    $meret_osszesito = [];
-    $szin_lista = array_keys($keszlet_post);
-    $szin_mentes_str = mysqli_real_escape_string($db, implode(', ', $szin_lista));
+    $meret_osszesito = [];$szin_lista = array_keys($keszlet_post);$szin_mentes_str = mysqli_real_escape_string($db, implode(', ',$szin_lista));
 
-    // Frissítjük a variációk táblát
-    foreach ($keszlet_post as $szin => $meretek_tomb) {
-        $tiszta_szin = mysqli_real_escape_string($db, trim($szin));
-        foreach ($meretek_tomb as $meret => $darab) {
-            $tiszta_meret = mysqli_real_escape_string($db, trim($meret));
+    foreach ($keszlet_post as$szin => $meretek_tomb) {$tiszta_szin = mysqli_real_escape_string($db, trim($szin));
+        foreach ($meretek_tomb as$meret => $darab) {$tiszta_meret = mysqli_real_escape_string($db, trim($meret));
             $darab = (int)$darab;
 
-            if (!isset($meret_osszesito[$meret])) {
-                $meret_osszesito[$meret] = 0;
-            }
-            $meret_osszesito[$meret] += $darab;
+            if (!isset($meret_osszesito[$meret])) {$meret_osszesito[$meret] = 0;             }$meret_osszesito[$meret] +=$darab;
 
             $chk = mysqli_query($db, "SELECT id FROM termek_variaciok WHERE termek_id = $szerkeszt_id AND szin = '$tiszta_szin' AND meret = '$tiszta_meret' LIMIT 1");
             
             if (mysqli_num_rows($chk) > 0) {
-                mysqli_query($db, "UPDATE termek_variaciok SET keszlet = $darab WHERE termek_id = $szerkeszt_id AND szin = '$tiszta_szin' AND meret = '$tiszta_meret'");
+                mysqli_query($db, "UPDATE termek_variaciok SET keszlet = $darab WHERE termek_id =$szerkeszt_id AND szin = '$tiszta_szin' AND meret = '$tiszta_meret'");
             } else {
-                $random_szam = rand(1000, 9999);
-                $barcode = "10" . str_pad($szerkeszt_id, 3, "0", STR_PAD_LEFT) . $random_szam;
+                $random_szam = rand(1000, 9999);$barcode = "10" . str_pad($szerkeszt_id, 3, "0", STR_PAD_LEFT) . $random_szam;
                 try {
                     $vonalkod_rajzolo = new Picqer\Barcode\BarcodeGeneratorPNG();
-                    $vonalkod_kep_adat = $vonalkod_rajzolo->getBarcode($barcode, $vonalkod_rajzolo::TYPE_CODE_128);
-                    $vonalkod_mentes_helye = '/var/www/portal/barcodes/' . $barcode . '.png';
-                    @file_put_contents($vonalkod_mentes_helye, $vonalkod_kep_adat);
+                    $vonalkod_kep_adat =$vonalkod_rajzolo->getBarcode($barcode,$vonalkod_rajzolo::TYPE_CODE_128);
+                    $vonalkod_mentes_helye = '/var/www/portal/barcodes/' .$barcode . '.png';
+                    @file_put_contents($vonalkod_mentes_helye,$vonalkod_kep_adat);
                 } catch (Exception $e) {}
 
                 mysqli_query($db, "INSERT INTO termek_variaciok (termek_id, szin, meret, keszlet, barcode) VALUES ($szerkeszt_id, '$tiszta_szin', '$tiszta_meret', $darab, '$barcode')");
@@ -76,14 +49,11 @@ if (isset($_POST['termek_frissites'])) {
         }
     }
 
-    // Híd szöveg a webshopnak
     $meret_db_mentes = [];
-    foreach ($meret_osszesito as $m => $db_szam) {
-        $meret_db_mentes[] = trim($m) . ':' . $db_szam;
+    foreach ($meret_osszesito as$m => $db_szam) {$meret_db_mentes[] = trim($m) . ':' .$db_szam;
     }
-    $meretek_mentes_str = mysqli_real_escape_string($db, implode(', ', $meret_db_mentes));
+    $meretek_mentes_str = mysqli_real_escape_string($db, implode(', ',$meret_db_mentes));
 
-    // Mentés a fő asztalra
     if ($uj_kepek_string != "") {
         mysqli_query($db, "UPDATE termekek SET nev='$nev', ar='$ar', kategoria='$kategoria', leiras='$leiras', meretek='$meretek_mentes_str', szin='$szin_mentes_str', kep='$uj_kepek_string' WHERE id=$szerkeszt_id");
     } else {
@@ -98,11 +68,9 @@ if (isset($_POST['termek_frissites'])) {
     }
 }
 
-// Termék adatainak beolvasása
 $res = mysqli_query($db, "SELECT * FROM termekek WHERE id=$szerkeszt_id");
 $termek = mysqli_fetch_assoc($res);
 
-// Meglévő készletek a rácshoz
 $var_res = mysqli_query($db, "SELECT szin, meret, keszlet FROM termek_variaciok WHERE termek_id = $szerkeszt_id");
 $meglevo_keszlet = [];
 while ($v_row = mysqli_fetch_assoc($var_res)) {
@@ -110,13 +78,12 @@ while ($v_row = mysqli_fetch_assoc($var_res)) {
 }
 $meglevo_keszlet_json = json_encode($meglevo_keszlet);
 
-// Tiszta méretek input mezőhöz
 $nyers_meretek = [];
 if (!empty($termek['meretek'])) {
-    $m_parts = explode(',', $termek['meretek']);
-    foreach ($m_parts as $mp) {
+    $m_parts = explode(',',$termek['meretek']);
+    foreach ($m_parts as$mp) {
         if (strpos($mp, ':') !== false) {
-            list($m_name, $m_qty) = explode(':', $mp);
+            list($m_name, $m_qty) = explode(':',$mp);
             $nyers_meretek[] = trim($m_name);
         } else {
             $nyers_meretek[] = trim($mp);
@@ -189,8 +156,8 @@ $tiszta_meretek_str = implode(', ', array_unique($nyers_meretek));
             <div class="mt-3 pt-3 border-top border-pink">
                 <span class="small fw-bold text-muted">Jelenlegi képek az oldalon:</span><br>
                 <?php 
-                $jelenlegi_kepek = explode(',', $termek['kep'] ?? '');
-                foreach($jelenlegi_kepek as $jkep): 
+                $jelenlegi_kepek = explode(',',$termek['kep'] ?? '');
+                foreach($jelenlegi_kepek as$jkep): 
                     $jkep = trim($jkep);
                     if($jkep != ""):
                 ?>

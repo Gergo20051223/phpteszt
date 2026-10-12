@@ -1,5 +1,4 @@
 <?php
-// views/stripe_siker.php
 
 $db_kapcsolat = null;
 foreach (get_defined_vars() as $nev => $ertek) {
@@ -9,7 +8,6 @@ foreach (get_defined_vars() as $nev => $ertek) {
 $rendeles_id = isset($_GET['rendeles_id']) ? (int)$_GET['rendeles_id'] : 0;
 
 if ($rendeles_id > 0) {
-    // Frissítjük a státuszt az adatbázisban, hogy az admin felületen is lásd: bejött a pénz!
     mysqli_query($db_kapcsolat, "UPDATE rendelesek SET statusz = 'Fizetve (Stripe)' WHERE id = $rendeles_id");
 }
 ?>

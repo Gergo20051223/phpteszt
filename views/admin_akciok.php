@@ -1,5 +1,4 @@
 <style>
-/* Kis extra animáció a lenyíló nyílhoz */
 .product-header[aria-expanded="true"] .bi-chevron-down {
     transform: rotate(180deg);
     transition: transform 0.3s;
@@ -15,7 +14,6 @@
     </h3>
     
     <form id="akcioForm">
-        <!-- 1. Alapadatok -->
         <div class="row g-3">
             <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold small text-muted">AKCIÓ NEVE</label>
@@ -31,7 +29,6 @@
             </div>
         </div>
 
-        <!-- 2. Dátumok -->
         <div class="row g-3 mb-4">
             <div class="col-md-6">
                 <label class="form-label fw-bold small text-muted">KEZDŐDÉS</label>
@@ -45,9 +42,7 @@
 
         <h5 class="fw-bold mt-4 mb-3">Termékek és variációk kijelölése</h5>
         
-        <!-- 3. SZŰRŐK ÉS KERESŐ -->
         <div class="row g-2 mb-3">
-            <!-- Név szerinti keresés -->
             <div class="col-md-12 mb-2 d-flex justify-content-between align-items-center">
                 <input type="text" id="productSearch" class="form-control rounded-pill bg-light border-0 w-75 filter-input" placeholder="🔍 Keresés név szerint...">
                 <div class="form-check ms-3">
@@ -58,7 +53,6 @@
                 </div>
             </div>
             
-            <!-- Dinamikus Szűrők -->
             <div class="col-md-4">
                 <select id="filterType" class="form-select rounded-pill bg-light border-0 filter-input">
                     <option value="">Mindegyik típus</option>
@@ -71,7 +65,6 @@
                 <select id="filterColor" class="form-select rounded-pill bg-light border-0 filter-input">
                     <option value="">Összes szín</option>
                     <?php
-                    // Létező színek kigyűjtése
                     $szinek_q = mysqli_query($db, "SELECT DISTINCT szin FROM termek_variaciok WHERE szin IS NOT NULL AND szin != '' ORDER BY szin");
                     while($sz = mysqli_fetch_assoc($szinek_q)): ?>
                         <option value="<?= strtolower($sz['szin']) ?>"><?= $sz['szin'] ?></option>
@@ -82,7 +75,6 @@
                 <select id="filterSize" class="form-select rounded-pill bg-light border-0 filter-input">
                     <option value="">Összes méret</option>
                     <?php
-                    // Létező méretek kigyűjtése
                     $meretek_q = mysqli_query($db, "SELECT DISTINCT meret FROM termek_variaciok WHERE meret IS NOT NULL AND meret != '' ORDER BY meret");
                     while($m = mysqli_fetch_assoc($meretek_q)): ?>
                         <option value="<?= strtolower($m['meret']) ?>"><?= $m['meret'] ?></option>
@@ -91,7 +83,6 @@
             </div>
         </div>
         
-        <!-- Termék lista -->
         <div id="productList" style="max-height: 500px; overflow-y: auto; padding-right: 5px;">
             <?php
             $termekek = mysqli_query($db, "SELECT * FROM termekek");
@@ -99,12 +90,8 @@
                 
                 $kep = !empty($t['kep']) ? $t['kep'] : 'no-image.jpg'; 
                 
-                // === TÍPUS OSZLOP BEÁLLÍTÁSA ===
-                // Ha a termekek táblában a fiú/lány adat a "kategoria" oszlopban van, akkor ez jó.
-                // Ha pl. "tipus" vagy "nem" a neve, akkor itt írd át: $t['tipus'] vagy $t['nem']
                 $tipus = isset($t['kategoria']) ? strtolower($t['kategoria']) : ''; 
 
-                // Variációk lekérdezése és a színek/méretek összegyűjtése a szűrőhöz
                 $var_query = mysqli_query($db, "SELECT * FROM termek_variaciok WHERE termek_id = " . $t['id']);
                 $variaciok = [];
                 $elheto_szinek = [];
@@ -119,25 +106,21 @@
                 }
                 $var_count = count($variaciok);
                 
-                // Ezeket a rejtett (data) attribútumokat fogja nézni a JavaScript szűrő
                 $szinek_str = implode(',', array_unique($elheto_szinek));
                 $meretek_str = implode(',', array_unique($elheto_meretek));
             ?>
-                <!-- DATA attribútumok hozzáadva a div-hez a szűréshez -->
                 <div class="mb-3 bg-white rounded-4 shadow-sm border product-item overflow-hidden"
                      data-nev="<?= strtolower($t['nev']) ?>"
                      data-tipus="<?= $tipus ?>"
                      data-szinek="<?= $szinek_str ?>"
                      data-meretek="<?= $meretek_str ?>">
                     
-                    <!-- Fő termék sor -->
                     <div class="d-flex justify-content-between align-items-center p-3 product-header" 
                          style="cursor: pointer;" 
                          data-bs-toggle="collapse" 
                          data-bs-target="#collapse_<?= $t['id'] ?>" 
                          aria-expanded="false">
                         
-                        <!-- Bal oldal -->
                         <div class="d-flex align-items-center" onclick="event.stopPropagation();">
                             <input type="checkbox" class="form-check-input me-3 product-check mt-0" style="width: 1.2rem; height: 1.2rem;" value="<?= $t['id'] ?>" id="t_<?= $t['id'] ?>">
                             <img src="/img/<?= $kep ?>" class="rounded me-3 border" style="width: 50px; height: 50px; object-fit: cover;" alt="Kép">
@@ -146,7 +129,6 @@
                             </label>
                         </div>
 
-                        <!-- Jobb oldal -->
                         <div class="d-flex align-items-center">
                             <?php if ($var_count > 0): ?>
                                 <span class="badge bg-secondary rounded-pill me-3 px-3 py-2 text-white">
@@ -157,7 +139,6 @@
                         </div>
                     </div>
 
-                    <!-- Variációk (Lenyíló) -->
                     <?php if ($var_count > 0): ?>
                         <div class="collapse bg-light border-top" id="collapse_<?= $t['id'] ?>">
                             <div class="p-4 d-flex flex-wrap gap-2">
@@ -185,7 +166,6 @@
 </div>
 
 <script>
-// 1. KOMPLEX SZŰRŐ LOGIKA (Név, Típus, Szín, Méret)
 function applyFilters() {
     let searchText = document.getElementById('productSearch').value.toLowerCase();
     let filterType = document.getElementById('filterType').value.toLowerCase();
@@ -201,11 +181,9 @@ function applyFilters() {
         let matchText = pName.includes(searchText);
         let matchType = filterType === '' || pType.includes(filterType);
         
-        // Ha van kiválasztott szín/méret, akkor meg kell lennie a termék attribútumaiban (vesszővel elválasztva vannak)
         let matchColor = filterColor === '' || pColors.split(',').includes(filterColor);
         let matchSize = filterSize === '' || pSizes.split(',').includes(filterSize);
 
-        // Csak akkor mutatjuk, ha MINDEN beállított szűrőnek megfelel
         if (matchText && matchType && matchColor && matchSize) {
             item.style.display = '';
         } else {
@@ -214,12 +192,10 @@ function applyFilters() {
     });
 }
 
-// Rácsatlakoztatjuk a szűrő funkciót az összes input/select mezőre
 document.querySelectorAll('.filter-input').forEach(input => {
-    input.addEventListener('input', applyFilters); // A keyup és change helyett az input mindkettőt lefedi
+    input.addEventListener('input', applyFilters);
 });
 
-// 2. Összes kijelölése / törlése (CSAK A SZŰRÉS UTÁN LÁTHATÓAKAT JELÖLI KI)
 document.getElementById('selectAll').addEventListener('change', function() {
     let isChecked = this.checked;
     document.querySelectorAll('.product-item').forEach(item => {
@@ -231,7 +207,6 @@ document.getElementById('selectAll').addEventListener('change', function() {
     });
 });
 
-// 3. Fő termék kijelölésekor az összes variáció kijelölése
 document.querySelectorAll('.product-check').forEach(mainCb => {
     mainCb.addEventListener('change', function() {
         let termekId = this.value;
@@ -242,7 +217,6 @@ document.querySelectorAll('.product-check').forEach(mainCb => {
     });
 });
 
-// 4. Mentés
 document.getElementById('akcioForm').addEventListener('submit', function(e) {
     e.preventDefault();
     let selectedProducts = [];
@@ -275,7 +249,7 @@ document.getElementById('akcioForm').addEventListener('submit', function(e) {
         start_date: document.getElementById('start_date').value,
         end_date: document.getElementById('end_date').value,
         badge_text: document.getElementById('badge_text').value,
-        is_active: 1, // <--- EZ LETT HOZZÁADVA, MOSTANTÓL AUTOMATIKUSAN AKTÍV AZ AKCIÓ!
+        is_active: 1,
         products: selectedProducts
     };
 

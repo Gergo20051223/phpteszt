@@ -1,20 +1,18 @@
 <?php
-// Adatbázisból lekérdezzük a termékeket
 $sql = "SELECT t.id AS t_id, t.nev, t.ar, t.kep, 
                tv.id AS var_id, tv.szin, tv.meret, tv.barcode 
         FROM termekek t
         JOIN termek_variaciok tv ON t.id = tv.termek_id
         ORDER BY t.id DESC, tv.szin ASC, tv.meret ASC";
 
-$q = mysqli_query($db, $sql);
-$termekek_csoportositva = [];
+$q = mysqli_query($db, $sql);$termekek_csoportositva = [];
 
 if ($q) {
     while ($r = mysqli_fetch_assoc($q)) {
-        $t_id = $r['t_id'];
+        $t_id =$r['t_id'];
         
         if (!isset($termekek_csoportositva[$t_id])) {
-            $kepek = explode(',', $r['kep']);
+            $kepek = explode(',',$r['kep']);
             $elso_kep = trim($kepek[0]);
             
             $termekek_csoportositva[$t_id] = [
@@ -24,11 +22,10 @@ if ($q) {
                 'variaciok' => []
             ];
         }
-        $termekek_csoportositva[$t_id]['variaciok'][] = $r;
+        $termekek_csoportositva[$t_id]['variaciok'][] =$r;
     }
 }
 
-// Élő vonalkód rajzoló inicializálása
 $generator = new Picqer\Barcode\BarcodeGeneratorPNG();
 ?>
 
@@ -55,7 +52,7 @@ $generator = new Picqer\Barcode\BarcodeGeneratorPNG();
             <div class="alert alert-info rounded-4 text-center">Nincs még olyan termék feltöltve, aminek lenne variációs vonalkódja.</div>
         <?php else: ?>
             
-            <?php foreach ($termekek_csoportositva as $t_id => $termek): ?>
+            <?php foreach ($termekek_csoportositva as $t_id =>$termek): ?>
             <div class="accordion-item border-0 mb-3 rounded-4 shadow-sm overflow-hidden">
                 <h2 class="accordion-header" id="heading_<?= $t_id ?>">
                     <button class="accordion-button collapsed bg-white fw-bold d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_<?= $t_id ?>" aria-expanded="false" aria-controls="collapse_<?= $t_id ?>">
@@ -69,12 +66,10 @@ $generator = new Picqer\Barcode\BarcodeGeneratorPNG();
                     <div class="accordion-body" style="background-color: #fdf2f8;">
                         <div class="d-flex flex-wrap gap-3">
                             
-                            <?php foreach ($termek['variaciok'] as $var): 
-                                // ÉLŐ KÉP GENERÁLÁS (BASE64)
-                                $base64_src = "";
+                            <?php foreach ($termek['variaciok'] as $var):$base64_src = "";
                                 try {
                                     if (!empty($var['barcode'])) {
-                                        $kepadat = $generator->getBarcode($var['barcode'], $generator::TYPE_CODE_128);
+                                        $kepadat =$generator->getBarcode($var['barcode'],$generator::TYPE_CODE_128);
                                         $base64_src = 'data:image/png;base64,' . base64_encode($kepadat);
                                     }
                                 } catch (Exception $e) {}
@@ -158,7 +153,7 @@ $generator = new Picqer\Barcode\BarcodeGeneratorPNG();
         kivalasztottak.forEach(cb => {
             const kartya = cb.closest('.barcode-card');
             const nevSzinMeret = kartya.querySelector('.bc-title').innerHTML.replace('<br>', ' - ');
-            const kepSrc = kartya.querySelector('.bc-img').src; // A Base64 forráskódot is gond nélkül kinyomtatja!
+            const kepSrc = kartya.querySelector('.bc-img').src;
             const arText = kartya.querySelector('.bc-price').innerText;
 
             html += `

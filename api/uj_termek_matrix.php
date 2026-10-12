@@ -4,7 +4,6 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST');
 header('Access-Control-Allow-Headers: Content-Type');
 
-// Beolvassuk a központi adatbázis kapcsolatot (ez kezeli a titkos adatokat is)
 require_once __DIR__ . '/db.php';
 
 $adatok = json_decode(file_get_contents('php://input'), true);

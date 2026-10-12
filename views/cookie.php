@@ -26,7 +26,7 @@
                     </ul>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-4"> 
                     <h5 class="fw-bold text-dark"><i class="bi bi-bullseye me-2 text-muted"></i> 3. A cookie-k célja</h5>
                     <ul class="text-muted">
                         <li>A felhasználói élmény folyamatos javítása és a böngészés megkönnyítése.</li>

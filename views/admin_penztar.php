@@ -38,7 +38,6 @@
 </div>
 
 <script>
-// --- VÁLTOZÓK A VISSZAVONÁS KÖVETÉSÉHEZ ---
 let fizetesFolyamatban = false;
 let fizetesTimer;
 
@@ -63,7 +62,6 @@ function frissites(adat) {
 function beolvasas(e) {
     e.preventDefault();
     
-    // Ha épp számol vissza a fizetés, ne engedjünk újat becsippantani!
     if (fizetesFolyamatban) {
         mutatElegansUzenet("Várd meg a fizetés befejezését, vagy vond vissza!", "warning");
         return;
@@ -72,7 +70,7 @@ function beolvasas(e) {
     let bevitel = document.getElementById('barcodeBevitel');
     let val = bevitel.value.trim();
     
-    val = val.replace(/ö/gi, '0'); // Magyar billentyűzet javítás
+    val = val.replace(/ö/gi, '0');
     
     if(val === "") return;
     
@@ -94,17 +92,13 @@ function beolvasas(e) {
 }
 
 function torolTetel(id) {
-    if (fizetesFolyamatban) return; // Ne lehessen törölni, amíg a fizetés mentése ketyeg
+    if (fizetesFolyamatban) return;
     fetch('/penztar_api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
         body: 'akcio=torol&id=' + id
     }).then(r => r.json()).then(frissites);
 }
-
-// ==========================================
-// ÚJ, VISSZAVONHATÓ FIZETÉS LOGIKA (3 MÁSODPERC)
-// ==========================================
 
 function fizetes() {
     let vegosszeg = document.getElementById('kosarVegosszeg').innerText;
@@ -113,18 +107,14 @@ function fizetes() {
         return; 
     }
     
-    if (fizetesFolyamatban) return; // Ha már egyszer rányomott, ne induljon el mégegyszer
+    if (fizetesFolyamatban) return;
     
-    // 1. Lezárjuk a csippantót, amíg az időzítő ketyeg
     fizetesFolyamatban = true;
     document.getElementById('barcodeBevitel').disabled = true;
     
-    // 2. Megjelenítjük a visszaszámlálós ablakot
     mutatVisszavonasAblak();
     
-    // 3. Elindítjuk az időzítőt (3 MÁSODPERC = 3000 ms)
     fizetesTimer = setTimeout(() => {
-        // Ha letelik a 3mp, véglegesítjük a fizetést a szerveren
         veglegesFizetes();
     }, 3000);
 }
@@ -159,22 +149,18 @@ function mutatVisszavonasAblak() {
     
     document.body.appendChild(toast);
     
-    // Egy pici késleltetés a CSS animáció beindításához
     setTimeout(() => {
         document.getElementById('visszavonasCsik').style.width = '0%';
     }, 50);
 }
 
 function visszavonas() {
-    // 1. Megállítjuk az időzítőt (így NEM küldi el a fizetést a szervernek)
     clearTimeout(fizetesTimer);
     
-    // 2. Feloldjuk a csippantót
     fizetesFolyamatban = false;
     document.getElementById('barcodeBevitel').disabled = false;
     document.getElementById('barcodeBevitel').focus();
     
-    // 3. Eltüntetjük az ablakot
     let toast = document.getElementById('visszavonasToast');
     if (toast) toast.remove();
     
@@ -182,7 +168,6 @@ function visszavonas() {
 }
 
 function veglegesFizetes() {
-    // Ez a kód csak akkor fut le, ha letelt a 3 másodperc
     fetch('/penztar_api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -190,23 +175,17 @@ function veglegesFizetes() {
     }).then(r => r.json()).then(adat => {
         frissites(adat);
         
-        // Feloldjuk a csippantót a következő vevőnek
         fizetesFolyamatban = false;
         document.getElementById('barcodeBevitel').disabled = false;
         document.getElementById('barcodeBevitel').focus();
         
-        // Eltüntetjük a visszaszámlálót
         let toast = document.getElementById('visszavonasToast');
         if (toast) toast.remove();
         
-        // Zöld, sikeres üzenet
         mutatElegansUzenet("Fizetés véglegesítve! A készlet levonva.", "success");
     });
 }
 
-// ==========================================
-// ALAP TOAST ÜZENET (MAGÁTÓL ELTŰNŐ)
-// ==========================================
 function mutatElegansUzenet(szoveg, tipus) {
     let toast = document.createElement('div');
     

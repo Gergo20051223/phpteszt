@@ -16,4 +16,4 @@ while ($sor = mysqli_fetch_assoc($eredmeny)) {
         <a href="reszletek.php?id='.$sor['id'].'" class="gomb">Részletek</a>
     </div>';
 }
-?>
+?> 

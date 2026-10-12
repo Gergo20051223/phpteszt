@@ -1,10 +1,7 @@
 <?php
-// --- JAVÍTOTT TÖRLÉS LOGIKÁJA ---
-// Most már biztosan érzékeli a form elküldését a rejtett mező miatt
 if (isset($_POST['akcio_torles_vegleges'])) {
     $torol_id = (int)$_POST['torlendo_id'];
     
-    // Töröljük a kapcsolatokat és magát az akciót
     mysqli_query($db, "DELETE FROM promotion_products WHERE promotion_id = $torol_id");
     mysqli_query($db, "DELETE FROM promotions WHERE id = $torol_id");
     
@@ -13,7 +10,6 @@ if (isset($_POST['akcio_torles_vegleges'])) {
 }
 ?>
 
-<!-- MODERN FELUGRÓ ABLAK (SWEETALERT2) DIZÁJN -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 function szepTorles(event, formElement) {
@@ -34,7 +30,7 @@ function szepTorles(event, formElement) {
             confirmButton: 'btn btn-danger btn-lg rounded-pill px-4 ms-2 fw-bold shadow-sm',
             cancelButton: 'btn btn-light btn-lg rounded-pill px-4 text-dark border fw-bold shadow-sm'
         },
-        buttonsStyling: false // Kikapcsoljuk az alap stílust, hogy a mi gombjaink érvényesüljenek
+        buttonsStyling: false
     }).then((result) => {
         if (result.isConfirmed) {
             formElement.submit();
@@ -67,17 +63,15 @@ function szepTorles(event, formElement) {
             <tbody>
                 <?php
                 $akciok = mysqli_query($db, "SELECT * FROM promotions ORDER BY id DESC");
-                while($a = mysqli_fetch_assoc($akciok)): 
-                    
-                    $most = date('Y-m-d H:i:s');
-                    $statusz = ''; $jelveny = '';
+                while($a = mysqli_fetch_assoc($akciok)):$most = date('Y-m-d H:i:s');
+                    $statusz = '';$jelveny = '';
 
                     if ($a['is_active'] == 0) {
                         $statusz = 'Inaktív'; $jelveny = 'bg-secondary';
-                    } elseif ($a['end_date'] < $most) {
+                    } elseif ($a['end_date'] <$most) {
                         $statusz = 'Lejárt'; $jelveny = 'bg-warning text-dark shadow-sm';
-                    } elseif ($a['start_date'] > $most) {
-                        $statusz = 'Hamarosan'; $jelveny = 'bg-info text-dark shadow-sm';
+                    } elseif ($a['start_date'] >$most) {
+                        $statusz = 'Hamarosan';$jelveny = 'bg-info text-dark shadow-sm';
                     } else {
                         $statusz = 'Aktív'; $jelveny = 'bg-success shadow-sm';
                     }
@@ -97,9 +91,7 @@ function szepTorles(event, formElement) {
                             Szerkesztés
                         </a>
                         
-                        <!-- JAVÍTOTT TÖRLÉS FORM -->
                         <form method="POST" class="d-inline" onsubmit="szepTorles(event, this);">
-                            <!-- EZ A REJTETT MEZŐ KELLETT A MŰKÖDÉSHEZ! -->
                             <input type="hidden" name="akcio_torles_vegleges" value="1">
                             <input type="hidden" name="torlendo_id" value="<?= $a['id'] ?>">
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" title="Törlés">

@@ -1,9 +1,6 @@
 <?php
 $akcio_id = (int)$_GET['id'];
 
-// =========================================================
-// MENTÉS LOGIKÁJA (STABIL PHP)
-// =========================================================
 if (isset($_POST['szerkesztes_mentve'])) {
     $name = mysqli_real_escape_string($db, $_POST['name']);
     $discount = (int)$_POST['discount_percent'];
@@ -43,7 +40,6 @@ if (isset($_POST['szerkesztes_mentve'])) {
         echo "<div class='alert alert-danger'>Hiba az adatbázis frissítésekor: " . mysqli_error($db) . "</div>";
     }
 }
-// =========================================================
 
 $akcio_query = mysqli_query($db, "SELECT * FROM promotions WHERE id = $akcio_id");
 if (!$akcio_query || mysqli_num_rows($akcio_query) == 0) {
@@ -114,7 +110,6 @@ $end_val = date('Y-m-d\TH:i', strtotime($akcio['end_date']));
 
         <h5 class="fw-bold mb-3 border-bottom pb-2">Jelöld ki az akciós termékeket</h5>
         
-        <!-- Keresőmező -->
         <div class="row g-2 mb-3">
             <div class="col-md-12 mb-2 d-flex justify-content-between align-items-center">
                 <input type="text" id="productSearch" class="form-control rounded-pill bg-light border-0 w-75 filter-input" placeholder="🔍 Keresés név szerint...">
@@ -127,7 +122,6 @@ $end_val = date('Y-m-d\TH:i', strtotime($akcio['end_date']));
             </div>
         </div>
 
-        <!-- Szép terméklista képekkel -->
         <div id="productList" class="mb-4 p-2" style="max-height: 500px; overflow-y: auto;">
             <?php
             $termekek = mysqli_query($db, "SELECT * FROM termekek ORDER BY nev ASC");
@@ -189,7 +183,6 @@ $end_val = date('Y-m-d\TH:i', strtotime($akcio['end_date']));
 </div>
 
 <script>
-// Kereső funkció
 document.getElementById('productSearch').addEventListener('input', function() {
     let searchText = this.value.toLowerCase();
     document.querySelectorAll('.product-item').forEach(item => {
@@ -202,7 +195,6 @@ document.getElementById('productSearch').addEventListener('input', function() {
     });
 });
 
-// Mindet kijelöl gomb
 document.getElementById('selectAll').addEventListener('change', function() {
     let isChecked = this.checked;
     document.querySelectorAll('.product-item').forEach(item => {
@@ -212,7 +204,6 @@ document.getElementById('selectAll').addEventListener('change', function() {
     });
 });
 
-// Fő checkbox kijelöli a variációkat is
 document.querySelectorAll('.product-check').forEach(mainCb => {
     mainCb.addEventListener('change', function() {
         let termekId = this.value; 
@@ -221,7 +212,6 @@ document.querySelectorAll('.product-check').forEach(mainCb => {
     });
 });
 
-// Mentés gomb logikája
 document.getElementById('szerkesztForm').addEventListener('submit', function(e) {
     let selectedProducts = [];
     

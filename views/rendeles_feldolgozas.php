@@ -1,21 +1,15 @@
 <?php
-// PHPMailer behívása a fájl legelején
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-// Útvonalak a PHPMailer fájlokhoz
 require 'phpmailer/Exception.php';
 require 'phpmailer/PHPMailer.php';
 require 'phpmailer/SMTP.php';
 
-// ==========================================
-// BEÁLLÍTÁSOK
-// ==========================================
 $billingo_api_key = "9dfd9456-4253-11f1-8f11-06e1fe7801c9"; 
 $billingo_block_id = 318018; 
 $webshop_url = "http://teszt.local"; 
 
-// Biztonsági ellenőrzés
 if ($_SERVER['REQUEST_METHOD'] != 'POST' || empty($_SESSION['kosar'])) {
     echo "<script>window.location.href='index.php?oldal=kosar';</script>";
     exit();
@@ -26,7 +20,6 @@ foreach (get_defined_vars() as $nev => $ertek) {
     if ($ertek instanceof mysqli) { $db_kapcsolat = $ertek; break; }
 }
 
-// 1. ADATOK ÁTVÉTELE
 $nev = mysqli_real_escape_string($db_kapcsolat, $_POST['nev']);
 $email = mysqli_real_escape_string($db_kapcsolat, $_POST['email']);
 $telefon = mysqli_real_escape_string($db_kapcsolat, $_POST['telefon']);
@@ -45,7 +38,6 @@ $json_kosar_tomb = array();
 $billingo_tételek = array(); 
 $vegosszeg = 0;
 
-// E-mailhez készítünk egy szép HTML táblázatot a termékekből
 $email_tetelek_html = "
 <table style='width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px;'>
     <tr style='background-color: #f8f9fa; border-bottom: 2px solid #e63380;'>
@@ -54,7 +46,6 @@ $email_tetelek_html = "
         <th style='padding: 10px; text-align: right; color: #333;'>Ár</th>
     </tr>";
 
-// 2. KOSÁR TÉTELEK FELDOLGOZÁSA
 foreach ($_SESSION['kosar'] as $tetel) {
     $id = mysqli_real_escape_string($db_kapcsolat, $tetel['id']);
     $termek_query = mysqli_query($db_kapcsolat, "SELECT nev, ar, meretek, kep FROM termekek WHERE id = '$id'");
@@ -75,7 +66,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
             'vat' => 'AAM' 
         ];
 
-        // E-mail táblázat sorának generálása
         $kepek_tomb = explode(',', $termek['kep']);
         $elso_kep = trim($kepek_tomb[0]);
         $kep_url = $webshop_url . "/img/" . $elso_kep;
@@ -99,7 +89,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
             </td>
         </tr>";
 
-        // Készlet levonás
         $meretek_tomb = explode(',', $termek['meretek']);
         $uj_meretek_tomb = [];
         foreach ($meretek_tomb as $m) {
@@ -115,7 +104,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
     }
 }
 
-// Extra díjak az e-mail táblázatba
 $email_tetelek_html .= "
 <tr>
     <td colspan='2' style='padding: 10px; text-align: right; border-bottom: 1px solid #eee;'>Szállítási díj:</td>
@@ -137,8 +125,6 @@ $email_tetelek_html .= "
 </tr>
 </table>";
 
-
-// Extra díjak Billingoba
 $billingo_tételek[] = ['name' => 'Szállítási díj', 'unit_price' => (float)$szallitasi_dij, 'unit_price_type' => 'gross', 'quantity' => 1, 'unit' => 'szolg', 'vat' => 'AAM'];
 $vegosszeg += $szallitasi_dij;
 
@@ -149,16 +135,12 @@ if ($utanvet_dij > 0) {
 
 $rendelt_termekek_json = mysqli_real_escape_string($db_kapcsolat, json_encode($json_kosar_tomb, JSON_UNESCAPED_UNICODE));
 
-// 3. RENDELÉS MENTÉSE AZ ADATBÁZISBA
 $sql = "INSERT INTO rendelesek (nev, email, telefon, szallitasi_cim, szamlazasi_cim, fizetesi_mod, rendelt_termekek, vegosszeg, statusz) 
         VALUES ('$nev', '$email', '$telefon', '$szallitasi_cim', '$szamlazasi_cim', '$fizetesi_mod', '$rendelt_termekek_json', '$vegosszeg', 'Új')";
 
 if (mysqli_query($db_kapcsolat, $sql)) {
     $rendeles_id = mysqli_insert_id($db_kapcsolat);
 
-    // ==========================================
-    // 4/A. LÉPÉS: PARTNER LÉTREHOZÁSA A BILLINGÓBAN
-    // ==========================================
     $partner_data = [
         'name' => $nev,
         'emails' => [$email],
@@ -183,9 +165,6 @@ if (mysqli_query($db_kapcsolat, $sql)) {
         $partner_valasz_tomb = json_decode($partner_res, true);
         $letrehozott_partner_id = $partner_valasz_tomb['id'];
 
-        // ==========================================
-        // 4/B. LÉPÉS: SZÁMLA LÉTREHOZÁSA
-        // ==========================================
         $bill_fiz_mod = ($fizetesi_mod == 'Utánvét') ? 'cash_on_delivery' : 'online_bankcard';
         
         $invoice_data = [
@@ -215,9 +194,6 @@ if (mysqli_query($db_kapcsolat, $sql)) {
         $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
-        // ==========================================
-        // 4/C. LÉPÉS: SZÁMLA KIKÜLDÉSE E-MAILBEN
-        // ==========================================
         if ($http_status == 201 || $http_status == 200) {
             $bill_valasz_tomb = json_decode($bill_res, true);
             $szamla_id = $bill_valasz_tomb['id'];
@@ -234,9 +210,6 @@ if (mysqli_query($db_kapcsolat, $sql)) {
         }
     }
 
-    // ==========================================
-    // 5. VÁSÁRLÓI E-MAIL KÜLDÉSE (PHPMailer)
-    // ==========================================
     $mail_body = "
     <div style='font-family: Arial, sans-serif; color: #333; max-width: 650px; margin: auto; border: 1px solid #eaeaea; border-radius: 10px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);'>
         <h2 style='color: #8e44ad; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; text-align: center;'>Köszönjük a rendelést!</h2>
@@ -274,7 +247,6 @@ if (mysqli_query($db_kapcsolat, $sql)) {
         error_log("E-mail hiba: {$mail->ErrorInfo}");
     }
 
-    // 6. KOSÁR ÜRÍTÉSE ÉS ÁTIRÁNYÍTÁS
     unset($_SESSION['kosar']);
 
     if ($fizetesi_mod == 'Bankkártya') {

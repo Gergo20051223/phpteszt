@@ -1,37 +1,31 @@
 <?php
-// Adatbázis kapcsolat megkeresése
 $db_kapcsolat = null;
-foreach (get_defined_vars() as $nev => $ertek) {
-    if ($ertek instanceof mysqli) { $db_kapcsolat = $ertek; break; }
+foreach (get_defined_vars() as $nev =>$ertek) {
+    if ($ertek instanceof mysqli) { $db_kapcsolat =$ertek; break; }
 }
 
-$szurt_kategoria = isset($_GET['kategoria']) ? mysqli_real_escape_string($db_kapcsolat, $_GET['kategoria']) : '';
-$uzenet = "";
+$szurt_kategoria = isset($_GET['kategoria']) ? mysqli_real_escape_string($db_kapcsolat, $_GET['kategoria']) : '';$uzenet = "";
 
-// PONTOS MAGYAR IDŐ GENERÁLÁSA
 $most = date('Y-m-d H:i:s');
 
-// --- KOSÁRBA RAKÁS LOGIKÁJA ---
 if (isset($_POST['kosarba'])) {
-    $t_id = mysqli_real_escape_string($db_kapcsolat, $_POST['termek_id']);
-    $valasztott_meret = mysqli_real_escape_string($db_kapcsolat, $_POST['meret']);
+    $t_id = mysqli_real_escape_string($db_kapcsolat, $_POST['termek_id']);$valasztott_meret = mysqli_real_escape_string($db_kapcsolat,$_POST['meret']);
     $db = (int)$_POST['darabszam'];
-    $valasztott_szin = isset($_POST['szin']) ? mysqli_real_escape_string($db_kapcsolat, $_POST['szin']) : '';
+    $valasztott_szin = isset($_POST['szin']) ? mysqli_real_escape_string($db_kapcsolat,$_POST['szin']) : '';
 
     $res = mysqli_query($db_kapcsolat, "SELECT * FROM termekek WHERE id = '$t_id'");
     if ($termek = mysqli_fetch_assoc($res)) {
         if ($valasztott_szin == '') {
-            $szinek_tomb = explode(',', str_replace(';', ',', $termek['szin']));
+            $szinek_tomb = explode(',', str_replace(';', ',',$termek['szin']));
             $valasztott_szin = trim($szinek_tomb[0]);
         }
-        if (!isset($_SESSION['kosar'])) { $_SESSION['kosar'] = []; }
-        $kosar_id = $t_id . '_' . preg_replace('/[^a-zA-Z0-9]/', '', $valasztott_meret . $valasztott_szin);
-        if (isset($_SESSION['kosar'][$kosar_id])) {
-            $_SESSION['kosar'][$kosar_id]['db'] += $db;
+        if (!isset($_SESSION['kosar'])) {$_SESSION['kosar'] = []; }
+        $kosar_id =$t_id . '_' . preg_replace('/[^a-zA-Z0-9]/', '', $valasztott_meret .$valasztott_szin);
+        if (isset($_SESSION['kosar'][$kosar_id])) {$_SESSION['kosar'][$kosar_id]['db'] +=$db;
         } else {
             $_SESSION['kosar'][$kosar_id] = [
-                'id' => $t_id, 'nev' => $termek['nev'], 'ar' => $termek['ar'],
-                'kep' => $termek['kep'], 'meret' => $valasztott_meret, 'db' => $db, 'szin' => $valasztott_szin 
+                'id' => $t_id, 'nev' => $termek['nev'], 'ar' =>$termek['ar'],
+                'kep' => $termek['kep'], 'meret' =>$valasztott_meret, 'db' => $db, 'szin' =>$valasztott_szin 
             ];
         }
         $_SESSION['siker_uzenet'] = "<div class='alert alert-success rounded-pill text-center mt-3 shadow-sm'><i class='bi bi-cart-check-fill me-2'></i> A termék bekerült a kosárba!</div>";
@@ -39,22 +33,18 @@ if (isset($_POST['kosarba'])) {
         exit;
     }
 }
-if (isset($_SESSION['siker_uzenet'])) { $uzenet = $_SESSION['siker_uzenet']; unset($_SESSION['siker_uzenet']); }
+if (isset($_SESSION['siker_uzenet'])) {$uzenet = $_SESSION['siker_uzenet']; unset($_SESSION['siker_uzenet']); }
 
-// --- TERMÉKEK LEKÉRDEZÉSE ---
-if ($szurt_kategoria == 'akcios') {
-    // Csak azt mutatjuk, ami MÁR elkezdődött és még nem járt le
-    $sql = "SELECT t.* FROM termekek t 
+if ($szurt_kategoria == 'akcios') {$sql = "SELECT t.* FROM termekek t 
             INNER JOIN promotion_products pp ON t.id = pp.termek_id
             INNER JOIN promotions p ON pp.promotion_id = p.id
             WHERE p.is_active = 1 AND p.start_date <= '$most' AND p.end_date >= '$most'
             GROUP BY t.id ORDER BY t.id DESC";
-} elseif ($szurt_kategoria != '') {
-    $sql = "SELECT * FROM termekek WHERE kategoria = '$szurt_kategoria' ORDER BY id DESC";
+} elseif ($szurt_kategoria != '') {$sql = "SELECT * FROM termekek WHERE kategoria = '$szurt_kategoria' ORDER BY id DESC";
 } else {
     $sql = "SELECT * FROM termekek ORDER BY id DESC";
 }
-$termekek_lista = mysqli_query($db_kapcsolat, $sql);
+$termekek_lista = mysqli_query($db_kapcsolat,$sql);
 ?>
 
 <style>
@@ -80,8 +70,8 @@ $termekek_lista = mysqli_query($db_kapcsolat, $sql);
         <?php 
         $van_e_akcio = mysqli_fetch_assoc(mysqli_query($db_kapcsolat, "SELECT COUNT(*) as db FROM promotions WHERE is_active = 1 AND start_date <= '$most' AND end_date >= '$most'"))['db'] > 0;
         $kategoriak = ['Bébi', 'Lány', 'Fiú', 'Tini', 'Kiegészítő'];
-        foreach($kategoriak as $kat): ?>
-            <a href="index.php?oldal=termekek&kategoria=<?= $kat ?>" class="btn <?= $szurt_kategoria == $kat ? 'btn-babylon-lila' : 'btn-outline-babylon' ?> rounded-pill px-4 fw-bold shadow-sm"><?= $kat ?></a>
+        foreach($kategoriak as$kat): ?>
+            <a href="index.php?oldal=termekek&kategoria=<?= $kat ?>" class="btn <?= $szurt_kategoria ==$kat ? 'btn-babylon-lila' : 'btn-outline-babylon' ?> rounded-pill px-4 fw-bold shadow-sm"><?= $kat ?></a>
         <?php endforeach; ?>
         <?php if ($van_e_akcio): ?>
             <a href="index.php?oldal=termekek&kategoria=akcios" class="btn <?= $szurt_kategoria == 'akcios' ? 'btn-danger' : 'btn-outline-danger' ?> rounded-pill px-4 fw-bold shadow-sm">
@@ -93,22 +83,20 @@ $termekek_lista = mysqli_query($db_kapcsolat, $sql);
     <div class="row g-4">
         <?php if ($termekek_lista && mysqli_num_rows($termekek_lista) > 0): ?>
             <?php while ($termek = mysqli_fetch_assoc($termekek_lista)): 
-                $t_id = $termek['id'];
+                $t_id =$termek['id'];
                 
-                // OKOS AKCIÓ LEKÉRDEZÉS (Jövőbeli akciókat is látja)
                 $akcio_query = mysqli_query($db_kapcsolat, "SELECT p.discount_percent, p.badge_text, p.start_date FROM promotions p INNER JOIN promotion_products pp ON p.id = pp.promotion_id WHERE pp.termek_id = $t_id AND p.is_active = 1 AND p.end_date >= '$most' LIMIT 1");
                 $akcio = ($akcio_query && mysqli_num_rows($akcio_query) > 0) ? mysqli_fetch_assoc($akcio_query) : null;
                 
-                $van_akcio = ($akcio && $akcio['start_date'] <= $most);
-                $hamarosan = ($akcio && $akcio['start_date'] > $most);
+                $van_akcio = ($akcio && $akcio['start_date'] <=$most);
+                $hamarosan = ($akcio && $akcio['start_date'] >$most);
                 
                 $var_res = mysqli_query($db_kapcsolat, "SELECT szin, meret, keszlet FROM termek_variaciok WHERE termek_id = $t_id");
-                $matrix = []; $van_variacio = false;
-                if ($var_res && mysqli_num_rows($var_res) > 0) {
-                    $van_variacio = true;
+                $matrix = [];$van_variacio = false;
+                if ($var_res && mysqli_num_rows($var_res) > 0) {$van_variacio = true;
                     while ($v = mysqli_fetch_assoc($var_res)) {
                         $szin = trim($v['szin']); $meret = trim($v['meret']); $keszlet = (int)$v['keszlet'];
-                        if ($szin !== '' && $meret !== '') $matrix[$szin][$meret] = $keszlet;
+                        if ($szin !== '' &&$meret !== '') $matrix[$szin][$meret] =$keszlet;
                     }
                 }
                 $matrix_json = htmlspecialchars(json_encode($matrix));
@@ -117,12 +105,12 @@ $termekek_lista = mysqli_query($db_kapcsolat, $sql);
                     <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white product-card">
                         <a href="index.php?oldal=termek_adatlap&id=<?= $termek['id'] ?>" class="card-link">
                             <div class="p-3 bg-white img-container" style="height: 250px; display: flex; align-items: center; justify-content: center; position: relative;">
-                                <?php $kepek = explode(',', $termek['kep']); $elso_kep = trim($kepek[0]); ?>
+                                <?php $kepek = explode(',',$termek['kep']); $elso_kep = trim($kepek[0]); ?>
                                 <img src="img/<?= htmlspecialchars($elso_kep) ?>" alt="<?= htmlspecialchars($termek['nev']) ?>" class="product-img" style="max-width: 100%; max-height: 100%; object-fit: contain;">
                                 <span class="badge position-absolute top-0 start-0 m-3 rounded-pill px-3 py-2 shadow-sm kategoria-badge"><?= htmlspecialchars($termek['kategoria']) ?></span>
                                 
                                 <?php if ($van_akcio): ?>
-                                    <span class="badge position-absolute top-0 end-0 m-3 rounded-pill px-3 py-2 shadow-sm" style="background-color: #e74c3c; color: white; z-index: 10; font-size: 0.9rem;"><?= htmlspecialchars($akcio['badge_text']) ?> -<?= $akcio['discount_percent'] ?>%</span>
+                                    <span class="badge position-absolute top-0 end-0 m-3 rounded-pill px-3 py-2 shadow-sm" style="background-color: #e74c3c; color: white; z-index: 10; font-size: 0.9rem;"><?= htmlspecialchars($akcio['badge_text']) ?> -<?=$akcio['discount_percent'] ?>%</span>
                                 <?php elseif ($hamarosan): ?>
                                     <span class="badge position-absolute top-0 end-0 m-3 rounded-pill px-3 py-2 shadow-sm bg-warning text-dark" style="z-index: 10; font-size: 0.9rem;"><i class="bi bi-clock me-1"></i> Hamarosan: -<?= $akcio['discount_percent'] ?>%</span>
                                 <?php endif; ?>
@@ -137,7 +125,7 @@ $termekek_lista = mysqli_query($db_kapcsolat, $sql);
                                 <div>
                                     <?php if ($van_akcio): ?>
                                         <s class="text-muted small fw-bold d-block mb-1"><?= number_format($termek['ar'], 0, ',', ' ') ?> Ft</s>
-                                        <h4 class="fw-bold m-0" style="color: var(--babylon-rozsaszin);"><?= number_format($termek['ar'] * (1 - $akcio['discount_percent'] / 100), 0, ',', ' ') ?> Ft</h4>
+                                        <h4 class="fw-bold m-0" style="color: var(--babylon-rozsaszin);"><?= number_format($termek['ar'] * (1 -$akcio['discount_percent'] / 100), 0, ',', ' ') ?> Ft</h4>
                                     <?php else: ?>
                                         <h4 class="fw-bold m-0" style="color: var(--babylon-lila);"><?= number_format($termek['ar'], 0, ',', ' ') ?> Ft</h4>
                                     <?php endif; ?>
@@ -152,7 +140,7 @@ $termekek_lista = mysqli_query($db_kapcsolat, $sql);
                                 
                                 <?php if ($van_variacio && !empty($matrix)): ?>
                                     <select name="szin" class="form-select form-select-sm rounded-pill bg-light border-0 mb-2 szin-select" required>
-                                        <?php foreach (array_keys($matrix) as $szin_nev): ?><option value="<?= htmlspecialchars($szin_nev) ?>"><?= htmlspecialchars($szin_nev) ?></option><?php endforeach; ?>
+                                        <?php foreach (array_keys($matrix) as$szin_nev): ?><option value="<?= htmlspecialchars($szin_nev) ?>"><?= htmlspecialchars($szin_nev) ?></option><?php endforeach; ?>
                                     </select>
                                     <select name="meret" class="form-select form-select-sm rounded-pill bg-light border-0 mb-2 meret-select" required><option value="" disabled selected>Válassz méretet...</option></select>
                                 <?php else: ?>

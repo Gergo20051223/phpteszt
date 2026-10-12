@@ -1,13 +1,10 @@
 <?php
-// 1. Hibaüzenetek kényszerített bekapcsolása
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-// 2. Adatbázis fájl behívása
 require_once 'db.php';
 
-// 3. Lekérdezés
 $sql = "SELECT id, nev, ar, kategoria, kep, meretek, szin FROM termekek ORDER BY id DESC";
 $result = $conn->query($sql);
 
@@ -24,11 +21,9 @@ if ($result) {
         }
     }
 } else {
-    // Ha baj van a lekérdezéssel, ezt kiírja:
     die(json_encode(["error" => "SQL Hiba: " . $conn->error]));
 }
 
-// 4. Eredmény kiírása
 echo json_encode([
     "status" => "success",
     "count" => count($termekek),

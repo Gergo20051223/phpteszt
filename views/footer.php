@@ -22,7 +22,7 @@
                 <h5 class="text-uppercase fw-bold mb-3">Kapcsolat</h5>
                 <p class="text-muted small mb-2"><i class="bi bi-house-door-fill me-2"></i> 4700 Mátészalka, Hősök tere 2.</p>
                 <p class="text-muted small mb-2"><i class="bi bi-envelope-fill me-2"></i> info@babylonruhazat.hu</p>
-                <p class="text-muted small mb-0"><i class="bi bi-telephone-fill me-2"></i> +36 70 630 7176</p>
+                <p><a href="#" class="text-muted small mb-0 text-decoration-none"><i class="bi bi-telephone-fill me-2"></i> +36 70 630 7176</a></p>
             </div>
 
         </div>

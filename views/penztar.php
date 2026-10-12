@@ -5,16 +5,14 @@ if (empty($_SESSION['kosar'])) {
 }
 
 $db_kapcsolat = null;
-foreach (get_defined_vars() as $nev => $ertek) {
-    if ($ertek instanceof mysqli) { $db_kapcsolat = $ertek; break; }
+foreach (get_defined_vars() as $nev =>$ertek) {
+    if ($ertek instanceof mysqli) { $db_kapcsolat =$ertek; break; }
 }
 
 $osszesen = 0;
-foreach ($_SESSION['kosar'] as $tetel) {
-    $id = mysqli_real_escape_string($db_kapcsolat, $tetel['id']);
+foreach ($_SESSION['kosar'] as $tetel) {$id = mysqli_real_escape_string($db_kapcsolat,$tetel['id']);
     $termek_adat = mysqli_fetch_assoc(mysqli_query($db_kapcsolat, "SELECT ar FROM termekek WHERE id = '$id'"));
-    if($termek_adat) {
-        $osszesen += ($termek_adat['ar'] * $tetel['db']);
+    if($termek_adat) {$osszesen += ($termek_adat['ar'] *$tetel['db']);
     }
 }
 ?>
@@ -28,10 +26,8 @@ foreach ($_SESSION['kosar'] as $tetel) {
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .btn-check:checked + .btn-outline-light { border-color: var(--babylon-rozsaszin) !important; background-color: #fdf2f8 !important; }
     
-    /* Extra stílus a Foxpost konténerhez */
     #foxpost_container iframe { width: 100%; height: 650px; border: none; border-radius: 10px; }
     
-    /* ÁSZF Pipa stílus */
     .form-check-input:checked { background-color: var(--babylon-rozsaszin); border-color: var(--babylon-rozsaszin); }
 </style>
 
@@ -115,7 +111,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             <div class="col-md-6"><input type="email" name="email" id="form_email" class="form-control form-control-lg rounded-4 bg-light border-0" placeholder="E-mail cím" required></div>
                             <div class="col-md-6"><input type="text" name="telefon" id="form_telefon" class="form-control form-control-lg rounded-4 bg-light border-0" placeholder="Telefonszám" required></div>
                             
-                            <!-- FOXPOST KONTÉNER ÉS DINAMIKUS SZÁLLÍTÁSI CÍM -->
                             <div class="col-md-12 mt-4" id="szallitasi_cim_container">
                                 <label class="small fw-bold text-muted ms-2" id="szallitasi_cim_label">Pontos szállítási cím</label>
                                 <textarea name="szallitasi_cim" id="form_szallcim" class="form-control form-control-lg rounded-4 bg-light border-0" rows="2" placeholder="Irányítószám, Város, Utca, Házszám" required></textarea>
@@ -146,7 +141,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
                             <i class="bi bi-shield-lock-fill me-2"></i> A "Rendelés véglegesítése" gomb megnyomása után mentjük a rendelést, és ha bankkártyát választottál, átirányítunk a fizetési oldalra.
                         </div>
                         
-                        <!-- JOGI PIPA: ÁSZF és Adatkezelés -->
                         <div class="form-check mt-4 mb-2 ms-2 p-3 bg-light rounded-4 border-0">
                             <input class="form-check-input ms-1 me-3 border-secondary fs-5" type="checkbox" value="elfogadva" id="aszf_pipa" name="aszf_elfogadva" required style="cursor: pointer;">
                             <label class="form-check-label small text-muted lh-sm mt-1" for="aszf_pipa" style="cursor: pointer;">
@@ -190,7 +184,6 @@ foreach ($_SESSION['kosar'] as $tetel) {
 </div>
 
 <script>
-// --- Lapozás kezelése ---
 function nextStep(step) {
     document.querySelectorAll('.wizard-step').forEach(s => s.classList.remove('active'));
     document.getElementById('step-' + step).classList.add('active');
@@ -200,11 +193,9 @@ function nextStep(step) {
         if (idx + 1 < step) h.classList.add('step-done');
         if (idx + 1 === step) h.classList.add('step-active');
     });
-    // Felgörgetünk a form tetejére finoman
     window.scrollTo({ top: document.getElementById('checkoutForm').offsetTop - 50, behavior: 'smooth' });
 }
 
-// --- Kötelező mezők ellenőrzése mielőtt a 4. lépésre lép ---
 function validateAndNext(step) {
     const nev = document.getElementById('form_nev').value.trim();
     const email = document.getElementById('form_email').value.trim();
@@ -212,7 +203,6 @@ function validateAndNext(step) {
     const cim = document.getElementById('form_szallcim').value.trim();
     
     if(!nev || !email || !tel || !cim) {
-        // Külön hibaüzenet, ha Foxpostot választott, de nem kattintott térképre
         let isFoxpost = document.getElementById('szall_fox').checked;
         if (isFoxpost && !cim) {
             alert("Kérlek válassz ki egy célpontot a Foxpost térképen!");
@@ -225,15 +215,12 @@ function validateAndNext(step) {
     nextStep(step);
 }
 
-// --- Árak és Térkép azonnali frissítése ---
 function frissitOsszesito() {
     let subtotal = parseInt(document.getElementById('summary-subtotal').dataset.value);
     
-    // Szállítási díj és űrlap logika
     let isGls = document.getElementById('szall_gls').checked;
     let shipFee = isGls ? 1590 : 990;
     
-    // UI frissítése a szállítási mód alapján
     let foxpostContainer = document.getElementById('foxpost_container');
     let szallInput = document.getElementById('form_szallcim');
     let szallLabel = document.getElementById('szallitasi_cim_label');
@@ -243,26 +230,24 @@ function frissitOsszesito() {
         szallLabel.innerText = "Pontos szállítási cím";
         szallInput.readOnly = false;
         szallInput.placeholder = "Irányítószám, Város, Utca, Házszám";
-        szallInput.style.backgroundColor = "#f8f9fa"; // Alapértelmezett háttér
+        szallInput.style.backgroundColor = "#f8f9fa";
         if (szallInput.value.includes("Foxpost automata")) {
-            szallInput.value = ""; // Töröljük a Foxpost adatot, ha visszavált GLS-re
+            szallInput.value = "";
         }
     } else {
         foxpostContainer.style.display = 'block';
         szallLabel.innerText = "Kiválasztott Foxpost célpont";
         szallInput.readOnly = true;
         szallInput.placeholder = "Kérlek, válassz egy automatát a lenti térképről!";
-        szallInput.style.backgroundColor = "#e9ecef"; // Szürke hátteret kap, hogy lássa: nem lehet beírni
+        szallInput.style.backgroundColor = "#e9ecef";
         if (!szallInput.value.includes("Foxpost automata")) {
-            szallInput.value = ""; // Töröljük a kézzel beírt GLS címet
+            szallInput.value = "";
         }
     }
 
-    // Fizetési díj számolása
     let fizetesiMod = document.querySelector('input[name="fizetesi_mod"]:checked').value;
     let extraFee = (fizetesiMod === 'Utánvét') ? 490 : 0;
     
-    // Megjelenítés frissítése
     document.getElementById('summary-shipping').innerText = shipFee.toLocaleString() + ' Ft';
     
     let extraRow = document.getElementById('extra-fee-row');
@@ -272,25 +257,19 @@ function frissitOsszesito() {
         extraRow.style.setProperty('display', 'none', 'important');
     }
     
-    // Végösszeg
     let total = subtotal + shipFee + extraFee;
     document.getElementById('summary-total').innerText = total.toLocaleString() + ' Ft';
 }
 
-// --- FOXPOST TÉRKÉP FIGYELÉSE ---
-// Ez a kód figyeli, mikor kattint a vásárló a térképen
 window.addEventListener('message', function(event) {
-    // Csak a Foxpost üzeneteit fogadjuk el biztonsági okokból
     if (event.origin !== 'https://cdn.foxpost.hu') return; 
     
     try {
         let apt = JSON.parse(event.data);
         if (apt && apt.name) {
-            // Összerakjuk a teljes címet, és beletesszük a zárolt dobozba
             let fullAddress = "Foxpost automata: " + apt.name + " (" + apt.zip + " " + apt.city + ", " + apt.address + ")";
             document.getElementById('form_szallcim').value = fullAddress;
             
-            // Szép zöld értesítő megjelenítése
             document.getElementById('foxpost_selected_alert').classList.remove('d-none');
             document.getElementById('foxpost_selected_name').innerText = apt.name;
         }
@@ -299,7 +278,6 @@ window.addEventListener('message', function(event) {
     }
 });
 
-// --- Végső áttekintő doboz generálása (4. lépés) ---
 function generateSummary() {
     const szallitasiMod = document.querySelector('input[name="szallitasi_mod"]:checked').value;
     const fizetesiMod = document.querySelector('input[name="fizetesi_mod"]:checked').value;
@@ -340,6 +318,5 @@ function generateSummary() {
     document.getElementById('order-summary-box').innerHTML = summary;
 }
 
-// Az oldal betöltésekor lefuttatjuk az árszámolót és a beállításokat
 document.addEventListener('DOMContentLoaded', frissitOsszesito);
 </script>

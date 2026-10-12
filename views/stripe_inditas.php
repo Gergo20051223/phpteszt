@@ -1,5 +1,4 @@
 <?php
-// views/stripe_inditas.php
 
 $db_kapcsolat = null;
 foreach (get_defined_vars() as $nev => $ertek) {
@@ -8,25 +7,19 @@ foreach (get_defined_vars() as $nev => $ertek) {
 
 $rendeles_id = isset($_GET['rendeles_id']) ? (int)$_GET['rendeles_id'] : 0;
 
-// Lekérjük a rendelést az adatbázisból
 $query = @mysqli_query($db_kapcsolat, "SELECT * FROM rendelesek WHERE id = $rendeles_id");
 $rendeles = @mysqli_fetch_assoc($query);
 
-// Ha nincs ilyen rendelés, vagy már nem "Új"
 if (!$rendeles || $rendeles['statusz'] != 'Új') {
     echo "<div class='container mt-5 alert alert-danger text-center rounded-4 shadow-sm'>Hiba: Érvénytelen vagy már kifizetett rendelés!</div>";
-    return; // Az exit helyett return, így nem omlik össze az index.php alja
+    return;
 }
 
-// ==========================================
-// 🔴 STRIPE TITKOS KULCS (SECRET KEY) 🔴
-// ==========================================
 $stripe_secret_key = "sk_test_51TQnK9ChL3yKgM89rfq8InAZMoT1aQvbVHqAA5QbXtUURNOSd2DlZhPbVHjggp29QtA4nJH5HLmLGmXOXZ6LyaFo00apbWmBvA"; 
 
 $vegosszeg = $rendeles['vegosszeg'];
-$osszeg_stripe = $vegosszeg * 100; // Stripe forint váltó
+$osszeg_stripe = $vegosszeg * 100;
 
-// Dinamikus weboldal cím
 $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http");
 $base_url = $protocol . "://" . $_SERVER['HTTP_HOST'] . dirname($_SERVER['PHP_SELF']);
 
@@ -49,20 +42,17 @@ $stripe_data = [
     'cancel_url' => $base_url . '/index.php?oldal=kosar',
 ];
 
-// PHP cURL kapcsolat nyitása a Stripe felé
 $ch = curl_init('https://api.stripe.com/v1/checkout/sessions');
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POST, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($stripe_data));
 curl_setopt($ch, CURLOPT_USERPWD, $stripe_secret_key . ':');
 
-// XAMPP BIZTONSÁGI JAVÍTÁS (hogy helyi gépen is átengedje a biztonságos csatornát)
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
 
 $response = curl_exec($ch);
 $responseData = json_decode($response, true);
 
-// JAVÍTÁS: JavaScript átirányítás a PHP header() helyett!
 if (isset($responseData['url'])) {
     echo "<div class='text-center my-5 py-5'>
             <div class='spinner-border text-primary' style='width: 3rem; height: 3rem;'></div>

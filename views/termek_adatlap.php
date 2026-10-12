@@ -1,12 +1,11 @@
 <?php
-// Adatbázis kapcsolat megkeresése
 $db_kapcsolat = null;
-foreach (get_defined_vars() as $nev => $ertek) {
-    if ($ertek instanceof mysqli) { $db_kapcsolat = $ertek; break; }
+foreach (get_defined_vars() as $nev =>$ertek) {
+    if ($ertek instanceof mysqli) { $db_kapcsolat =$ertek; break; }
 }
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$most = date('Y-m-d H:i:s'); // Pontos magyar idő
+$most = date('Y-m-d H:i:s');
 
 $res = mysqli_query($db_kapcsolat, "SELECT * FROM termekek WHERE id = $id");
 $termek = mysqli_fetch_assoc($res);
@@ -16,9 +15,8 @@ if (!$termek) {
     return;
 }
 
-$kepek = explode(',', $termek['kep']); 
+$kepek = explode(',',$termek['kep']); 
 
-// --- OKOS AKCIÓ LEKÉRDEZÉS ---
 $akcio_query = mysqli_query($db_kapcsolat, "
     SELECT p.discount_percent, p.badge_text, p.start_date
     FROM promotions p
@@ -31,29 +29,23 @@ $akcio_query = mysqli_query($db_kapcsolat, "
 
 $akcio = ($akcio_query && mysqli_num_rows($akcio_query) > 0) ? mysqli_fetch_assoc($akcio_query) : null;
 
-// Időkapcsoló
-$van_akcio = ($akcio && $akcio['start_date'] <= $most);
-$hamarosan = ($akcio && $akcio['start_date'] > $most);
-// -----------------------------
+$van_akcio = ($akcio && $akcio['start_date'] <=$most);
+$hamarosan = ($akcio && $akcio['start_date'] >$most);
 
-// --- MÁTRIX ADATOK LEKÉRDEZÉSE EHHEZ A TERMÉKHEZ ---
 $var_res = mysqli_query($db_kapcsolat, "SELECT szin, meret, keszlet FROM termek_variaciok WHERE termek_id = $id");
-$matrix = [];
-$van_variacio = false;
+$matrix = [];$van_variacio = false;
 
-if ($var_res && mysqli_num_rows($var_res) > 0) {
-    $van_variacio = true;
+if ($var_res && mysqli_num_rows($var_res) > 0) {$van_variacio = true;
     while ($v = mysqli_fetch_assoc($var_res)) {
         $szin = trim($v['szin']);
         $meret = trim($v['meret']);
         $keszlet = (int)$v['keszlet'];
-        if ($szin !== '' && $meret !== '') {
-            $matrix[$szin][$meret] = $keszlet;
+        if ($szin !== '' &&$meret !== '') {
+            $matrix[$szin][$meret] =$keszlet;
         }
     }
 }
 $matrix_json = htmlspecialchars(json_encode($matrix));
-// --------------------------------------------------------
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css" />
@@ -79,7 +71,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
 
             <?php if (count($kepek) > 1): ?>
             <div class="d-flex gap-2 overflow-auto pb-2">
-                <?php foreach ($kepek as $index => $kep_nev): $tiszta_kep = trim($kep_nev); if($tiszta_kep == "") continue; ?>
+                <?php foreach ($kepek as$index => $kep_nev):$tiszta_kep = trim($kep_nev); if($tiszta_kep == "") continue; ?>
                     <div class="card border-0 shadow-sm rounded-4 p-1 bg-white thumb-link" 
                          style="width: 80px; height: 80px; cursor: pointer; flex-shrink: 0;"
                          onclick="changeMainImage('img/<?= htmlspecialchars($tiszta_kep) ?>')">
@@ -89,7 +81,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
             </div>
             
             <div class="d-none">
-                <?php foreach ($kepek as $index => $kep_nev): if($index == 0) continue; ?>
+                <?php foreach ($kepek as$index => $kep_nev): if($index == 0) continue; ?>
                     <a href="img/<?= htmlspecialchars(trim($kep_nev)) ?>" data-fancybox="gallery"></a>
                 <?php endforeach; ?>
             </div>
@@ -107,7 +99,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                 
                 <?php if ($van_akcio): ?>
                     <span class="badge rounded-pill px-3 py-2 mb-3 ms-2 shadow-sm" style="background-color: #e74c3c; color: white; font-size: 0.9rem;">
-                        <?= htmlspecialchars($akcio['badge_text']) ?> -<?= $akcio['discount_percent'] ?>%
+                        <?= htmlspecialchars($akcio['badge_text']) ?> -<?=$akcio['discount_percent'] ?>%
                     </span>
                 <?php elseif ($hamarosan): ?>
                     <span class="badge rounded-pill px-3 py-2 mb-3 ms-2 shadow-sm bg-warning text-dark" style="font-size: 0.9rem;">
@@ -120,7 +112,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                 <?php if ($van_akcio): ?>
                     <h3 class="fw-bold mb-4" style="color: var(--babylon-rozsaszin);">
                         <s class="text-muted fs-5 me-2"><?= number_format($termek['ar'], 0, ',', ' ') ?> Ft</s>
-                        <?= number_format($termek['ar'] * (1 - $akcio['discount_percent'] / 100), 0, ',', ' ') ?> Ft
+                        <?= number_format($termek['ar'] * (1 -$akcio['discount_percent'] / 100), 0, ',', ' ') ?> Ft
                     </h3>
                 <?php else: ?>
                     <h3 class="fw-bold mb-4" style="color: var(--babylon-rozsaszin);"><?= number_format($termek['ar'], 0, ',', ' ') ?> Ft</h3>
@@ -141,7 +133,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                             
                             <?php if ($van_variacio && !empty($matrix)): ?>
                                 <select name="szin" class="form-select rounded-pill border-light bg-light px-3 szin-select" required>
-                                    <?php foreach (array_keys($matrix) as $index => $szin_nev): ?>
+                                    <?php foreach (array_keys($matrix) as $index =>$szin_nev): ?>
                                         <option value="<?= htmlspecialchars($szin_nev) ?>" <?= $index === 0 ? 'selected' : '' ?>><?= htmlspecialchars($szin_nev) ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -149,9 +141,9 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                                 <select name="szin" class="form-select rounded-pill border-light bg-light px-3" required>
                                     <option value="" disabled selected>Válassz színt...</option>
                                     <?php 
-                                    $szinek_szoveg = str_replace(';', ',', $termek['szin']);
-                                    $szinek = explode(',', $szinek_szoveg);
-                                    foreach($szinek as $szin): 
+                                    $szinek_szoveg = str_replace(';', ',',$termek['szin']);
+                                    $szinek = explode(',',$szinek_szoveg);
+                                    foreach($szinek as$szin): 
                                         $tiszta_szin = trim($szin);
                                         if ($tiszta_szin !== ""): 
                                     ?>
@@ -166,10 +158,10 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                             <select name="meret" class="form-select rounded-pill border-light bg-light px-3 meret-select" required>
                                 <option value="" disabled selected>Válassz méretet...</option>
                                 
-                                <?php if (!$van_variacio || empty($matrix)): ?>
+                                <?php if (!$van_variacio \vert{}\vert{} empty($matrix)): ?>
                                     <?php
-                                    $meretek_tomb = explode(',', $termek['meretek']); 
-                                    foreach ($meretek_tomb as $m) {
+                                    $meretek_tomb = explode(',',$termek['meretek']); 
+                                    foreach ($meretek_tomb as$m) {
                                         $m = trim($m);
                                         if ($m === "") continue;
                                         

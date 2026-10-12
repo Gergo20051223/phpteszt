@@ -1,12 +1,8 @@
 <?php
-// api/create_promotion.php
 header('Content-Type: application/json; charset=utf-8');
 
-// Mivel a db.php az api mappában van, nem kell ../
-// Az __DIR__ biztosítja, hogy az api mappában keresse
 require_once __DIR__ . '/db.php'; 
 
-// Adatok fogadása
 $input = file_get_contents("php://input");
 $adatok = json_decode($input, true);
 
@@ -16,7 +12,6 @@ if (!$adatok) {
 }
 
 try {
-    // 1. Alapadatok kinyerése és tisztítása
     $nev = mysqli_real_escape_string($db, $adatok['name']);
     $szazalek = (int)$adatok['discount_percent'];
     $kezdete = mysqli_real_escape_string($db, $adatok['start_date']);
@@ -25,10 +20,8 @@ try {
     $kiemelt = (isset($adatok['is_featured']) && $adatok['is_featured']) ? 1 : 0;
     $badge = isset($adatok['badge_text']) ? mysqli_real_escape_string($db, $adatok['badge_text']) : '';
 
-    // Tranzakció indítása
     mysqli_begin_transaction($db);
 
-    // 2. Fő akció rekord létrehozása
     $sql_promo = "INSERT INTO promotions (name, discount_percent, start_date, end_date, is_active, is_featured, badge_text)
                   VALUES ('$nev', $szazalek, '$kezdete', '$vege', $aktiv, $kiemelt, '$badge')";
                   
@@ -38,7 +31,6 @@ try {
     
     $promo_id = mysqli_insert_id($db);
 
-    // 3. Termékek mentése
     if (!empty($adatok['products']) && is_array($adatok['products'])) {
         foreach ($adatok['products'] as $termek) {
             $t_id = (int)$termek['termek_id'];

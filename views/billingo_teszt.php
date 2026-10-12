@@ -11,16 +11,11 @@
                 </div>
 
                 <?php
-                // ==========================================
-                // IDE MÁSOLD BE AZ ÚJ API KULCSODAT!
-                // ==========================================
                 $api_key = "40077b86-424f-11f1-8f18-02cdfb5103ff"; 
-                
                 
                 if ($api_key === "IDE_MASOLD_BE_A_KULCSOT") {
                     echo "<div class='alert alert-warning rounded-4 shadow-sm p-4'><i class='bi bi-exclamation-triangle-fill me-2'></i>Kérlek, nyisd meg a kódot, és másold be az API kulcsodat a \$api_key változóba!</div>";
                 } else {
-                    // cURL hívás (beszélgetés) indítása a Billingo szervere felé
                     $ch = curl_init('https://api.billingo.hu/v3/document-blocks');
                     curl_setopt($ch, CURLOPT_HTTPHEADER, [
                         "X-API-KEY: $api_key",
@@ -28,12 +23,10 @@
                     ]);
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                     
-                    // Válasz megvárása
                     $response = curl_exec($ch);
                     $http_status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                     curl_close($ch);
                     
-                    // Eredmény kiértékelése
                     if ($http_status == 200) {
                         echo "<div class='alert alert-success rounded-4 shadow-sm p-4 fs-5 mb-4'>
                                 <i class='bi bi-check-circle-fill me-2'></i><b>Sikeres csatlakozás!</b> A webshopod látja a Billingo teszt fiókodat! 🎉

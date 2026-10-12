@@ -1,5 +1,4 @@
 <?php
-// Kosárban lévő tételek számának kiszámítása (Mindig a legfrissebb sessionből olvassa!)
 $kosar_db = 0;
 if (isset($_SESSION['kosar'])) {
     foreach ($_SESSION['kosar'] as $tetel) {
@@ -7,7 +6,6 @@ if (isset($_SESSION['kosar'])) {
     }
 }
 
-// Aktuális oldal meghatározása a kiemeléshez
 $aktualis_oldal = isset($_GET['oldal']) ? $_GET['oldal'] : 'home';
 ?>
 
@@ -62,7 +60,6 @@ $aktualis_oldal = isset($_GET['oldal']) ? $_GET['oldal'] : 'home';
 </nav>
 
 <style>
-/* Egyedi stílusok a menühöz */
 .nav-link {
     transition: all 0.3s ease;
 }

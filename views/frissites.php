@@ -5,7 +5,6 @@
     $sql = "SELECT * FROM users WHERE id='{$_GET['uid']}'";
 
     $select = $mysql->query($sql);
-    //van-e találata a SELECT SQL-nek
     if(!$select->num_rows)
     {
         print "A felhasználó nem található";
@@ -111,20 +110,15 @@
     </div>
 </div>
 <script>
-    //DOM objektumok betöltesenk varasa
     $(function(){
-        //form submit event
         $('#updateform').on('submit',function(e){
-            //kikapcsolom a szinkron működést
             e.preventDefault();
-            //AJAX hívás
             $.ajax({
                 url:        'controllers/frissites.php',
                 method:     'POST',
                 dataType:   'JSON',
                 data:       $('#updateform').serialize()
             }).done(function(data){
-                //sikeres a lefutas nincs szerver oldali hiba
                 $('#ajax-uzenet').text(data.uzenet).removeClass().addClass(data.class);
             }).fail(function(){
                 alert('Szerver hiba');
