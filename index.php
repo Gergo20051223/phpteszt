@@ -1,20 +1,7 @@
 <?php
-$felhasznalonev = 'alma123';
-$jelszo = 'alma123';
-
-if (isset($_SERVER['HTTP_AUTHORIZATION']) && !isset($_SERVER['PHP_AUTH_USER'])) {
-    list($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW']) = explode(':', base64_decode(substr($_SERVER['HTTP_AUTHORIZATION'], 6)));
-} elseif (isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION']) && !isset($_SERVER['PHP_AUTH_USER'])) {
-    list($_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW']) = explode(':', base64_decode(substr($_SERVER['REDIRECT_HTTP_AUTHORIZATION'], 6)));
-}
-
-if (!isset($_SERVER['PHP_AUTH_USER']) || !isset($_SERVER['PHP_AUTH_PW']) || 
-    $_SERVER['PHP_AUTH_USER'] != $felhasznalonev || $_SERVER['PHP_AUTH_PW'] != $jelszo) {
-    
-    header('WWW-Authenticate: Basic realm="Fejlesztes alatt"');
-    header('HTTP/1.0 401 Unauthorized');
-    die("Az oldal fejlesztés alatt áll. Nincs jogosultságod a megtekintéshez.");
-}
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 require_once('config/config.php');
 

@@ -5,8 +5,8 @@ date_default_timezone_set('Europe/Budapest');
     session_start();
     
     $host = "localhost";
-    $user = "rh73518_webportal";
-    $pass = "MAkimajom2005!";
+    $user = "root";
+    $pass = "123";
     $db   = "rh73518_webportal";
 
     $mysql = new mysqli($host,$user,$pass,$db);

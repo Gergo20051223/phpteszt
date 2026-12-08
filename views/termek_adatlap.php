@@ -158,7 +158,7 @@ $matrix_json = htmlspecialchars(json_encode($matrix));
                             <select name="meret" class="form-select rounded-pill border-light bg-light px-3 meret-select" required>
                                 <option value="" disabled selected>Válassz méretet...</option>
                                 
-                                <?php if (!$van_variacio \vert{}\vert{} empty($matrix)): ?>
+                                <?php if (!$van_variacio || empty($matrix)): ?>
                                     <?php
                                     $meretek_tomb = explode(',',$termek['meretek']); 
                                     foreach ($meretek_tomb as$m) {
